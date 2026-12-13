@@ -1,4 +1,3 @@
-
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -11,154 +10,127 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 // ==================== SCENE AND CAMERA ====================
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#b8c5d1');
+scene.background = new THREE.Color('#344354');
 
 const camera = new THREE.PerspectiveCamera(
-    55,
+    60,
     window.innerWidth / window.innerHeight,
     0.1,
     100
 );
 
-camera.position.set(1, 3.5, 15);
+camera.position.set(0, 2.7, 11.5);
 
 // ==================== RENDERER ====================
 
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+const renderer = new THREE.WebGLRenderer({
+    antialias: true
+});
 
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.2;
+renderer.toneMappingExposure = 1.35;
 
 document.body.style.margin = '0';
 document.body.style.overflow = 'hidden';
 document.body.appendChild(renderer.domElement);
 
-// ==================== POST-PROCESSING AND CONTROLS ====================
+// ==================== POST-PROCESSING ====================
 
-// Bloom creates a soft glow around the fire and Christmas lights.
 const composer = new EffectComposer(renderer);
 
 composer.addPass(new RenderPass(scene, camera));
 
-composer.addPass(new UnrealBloomPass(
+const bloomPass = new UnrealBloomPass(
     new THREE.Vector2(window.innerWidth, window.innerHeight),
     0.38,
     0.4,
     1.1
-));
+);
 
+composer.addPass(bloomPass);
 composer.addPass(new OutputPass());
+
+// ==================== ORBIT CONTROLS ====================
 
 const controls = new OrbitControls(camera, renderer.domElement);
 
 controls.enableDamping = true;
-controls.target.set(0, 3, 0);
+controls.target.set(0, 2.6, -1.5);
 controls.update();
 
 // ==================== ROOM DIMENSIONS ====================
 
-const roomWidth = 12.5;
-const roomDepth = 9.5;
+const roomWidth = 14;
+const roomDepth = 10.5;
 const wallHeight = 5;
 const wallThickness = 0.2;
 
 const halfWidth = roomWidth / 2;
 const halfDepth = roomDepth / 2;
-const roofRise = 2.5;
 
-// Calculate the dimensions and angle of the sloped ceiling.
+const roofRise = 2.5;
 const roofAngle = Math.atan(roofRise / halfDepth);
 const roofLength = Math.sqrt(halfDepth ** 2 + roofRise ** 2);
+
 const roofHeight = wallHeight + roofRise;
 const roofMiddleHeight = wallHeight + roofRise / 2;
 
-// Wall and window positions depend on the room dimensions.
+// Wall positions.
 const leftWallX = -halfWidth;
 const rightWallX = halfWidth - 0.1;
 const backWallZ = -halfDepth + 0.1;
+const leftWallSurfaceX = leftWallX + wallThickness;
 
+// Window dimensions.
 const windowStartZ = backWallZ;
-const windowCount = 4;
+const windowCount = 5;
 const windowWidth = (roomDepth - 0.2) / windowCount;
 
 const backWindowWidth = 2.5;
 const backWindowStartX = halfWidth - backWindowWidth;
 const backWindowCenterX = backWindowStartX + backWindowWidth / 2;
 
-// Main furniture positions.
+// ==================== FURNITURE POSITIONS ====================
+
 const fireplaceBackZ = backWallZ + 0.1;
 
-const tableX = halfWidth - 2.65;
-const tableZ = 1.85;
+const tableX = halfWidth - 2.8;
+const tableZ = 2.1;
 
-const treeX = halfWidth - 1.85;
-const treeZ = -halfDepth + 1.85;
+const treeX = halfWidth - 1.9;
+const treeZ = -halfDepth + 1.7;
 
-// ==================== LIGHTING ====================
+// Shared alignment for the living area.
+const sofaCenterZ = 0.7;
+const sofaWidth = 6;
 
-// Neutral ambient light preserves the natural material colors.
-const ambientLight = new THREE.AmbientLight('#ffffff', 1.0);
-scene.add(ambientLight);
+const carpetX = -2.45;
+const carpetZ = sofaCenterZ;
 
-// Soft natural light entering through the windows.
-const directionalLight = new THREE.DirectionalLight('#e5eaf2', 0.7);
+const coffeeTableX = -1.95;
+const coffeeTableZ = sofaCenterZ - 0.4;
 
-directionalLight.position.set(8, 7, -2);
-scene.add(directionalLight);
+// Wall decoration positions.
+const wallLampHeight = 0.55;
+const wallLampY = 3.0;
 
-// Create a point light at a given position.
-function createPointLight(color, intensity, distance, x, y, z) {
-    const light = new THREE.PointLight(
-        color,
-        intensity,
-        distance,
-        2
-    );
+const wallLampPositions = [
+    sofaCenterZ - 2.5,
+    sofaCenterZ + 2.5
+];
 
-    light.position.set(x, y, z);
-    scene.add(light);
-
-    return light;
-}
-
-// Warm golden lighting for the living area.
-createPointLight(
-    '#ffd4a0',
-    12,
-    10,
-    -3.5,
-    4,
-    1.5
-);
-
-// Warm golden lighting for the dining area.
-createPointLight(
-    '#ffd4a0',
-    12,
-    10,
-    tableX,
-    4.2,
-    tableZ
-);
-
-// Golden firelight inside the fireplace.
-const fireplaceLight = createPointLight(
-    '#ffaa55',
-    8,
-    7,
-    0,
-    1.5,
-    fireplaceBackZ + 1.5
-);
+const picturePositions = [
+    sofaCenterZ - 0.95,
+    sofaCenterZ + 0.95
+];
 
 // ==================== ASSET LOADERS ====================
 
 const loader = new GLTFLoader();
 const textureLoader = new THREE.TextureLoader();
 
-// Support compressed GLB models.
 loader.setMeshoptDecoder(MeshoptDecoder);
 
 const timer = new THREE.Timer();
@@ -168,7 +140,7 @@ let fireMixer = null;
 
 // ==================== HELPER FUNCTIONS ====================
 
-// Load a GLB model from the models directory.
+// Load a GLB model.
 function loadModel(name, onLoad) {
     loader.load(
         `/models/${name}.glb`,
@@ -178,7 +150,7 @@ function loadModel(name, onLoad) {
     );
 }
 
-// Create and position a mesh in the scene.
+// Create and position a mesh.
 function createMesh(geometry, material, x, y, z) {
     const mesh = new THREE.Mesh(geometry, material);
 
@@ -188,18 +160,16 @@ function createMesh(geometry, material, x, y, z) {
     return mesh;
 }
 
-// Create a box with the given dimensions and position.
+// Create a rectangular box.
 function createBox(width, height, depth, material, x, y, z) {
     return createMesh(
         new THREE.BoxGeometry(width, height, depth),
         material,
-        x,
-        y,
-        z
+        x, y, z
     );
 }
 
-// Calculate the bounding box, dimensions and center of a model.
+// Calculate model dimensions and center.
 function getBounds(object) {
     const box = new THREE.Box3().setFromObject(object);
 
@@ -210,21 +180,23 @@ function getBounds(object) {
     };
 }
 
-// Scale a model proportionally to a desired height.
+// Scale a model proportionally.
 function scaleToHeight(model, height) {
     const { size } = getBounds(model);
 
-    model.scale.setScalar(height / size.y);
+    model.scale.multiplyScalar(height / size.y);
 }
 
-// Adjust width, height and depth independently.
+// Adjust model dimensions independently.
 function scaleToSize(model, width, height, depth) {
     const { size } = getBounds(model);
 
-    model.scale.set(
-        width / size.x,
-        height / size.y,
-        depth / size.z
+    model.scale.multiply(
+        new THREE.Vector3(
+            width / size.x,
+            height / size.y,
+            depth / size.z
+        )
     );
 }
 
@@ -237,16 +209,14 @@ function placeModel(model, x, y, z) {
     model.position.z += z - center.z;
 }
 
-// Clone materials before changing their properties.
+// Clone materials before modifying them.
 function modifyMaterials(model, callback) {
     model.traverse(child => {
         if (!child.isMesh || !child.material) return;
 
         function modify(material) {
             const copy = material.clone();
-
             callback(copy);
-
             return copy;
         }
 
@@ -290,9 +260,73 @@ function adjustBoxUV(
     uv.needsUpdate = true;
 }
 
+// Create a point light.
+function createPointLight(color, intensity, distance, x, y, z) {
+    const light = new THREE.PointLight(
+        color,
+        intensity,
+        distance,
+        2
+    );
+
+    light.position.set(x, y, z);
+    scene.add(light);
+
+    return light;
+}
+
+// ==================== LIGHTING ====================
+
+// Soft ambient lighting.
+const ambientLight = new THREE.AmbientLight('#ffffff', 0.85);
+
+scene.add(ambientLight);
+
+// Cool moonlight entering through the windows.
+const directionalLight = new THREE.DirectionalLight('#dce4f0', 0.8);
+
+directionalLight.position.set(8, 7, -2);
+scene.add(directionalLight);
+
+// Additional soft lighting for the furniture.
+const fillLight = new THREE.DirectionalLight('#ffffff', 0.65);
+
+fillLight.position.set(0, 5, 8);
+scene.add(fillLight);
+
+// Living area lighting.
+createPointLight(
+    '#fff1e5',
+    14,
+    9,
+    -4.5,
+    3.2,
+    sofaCenterZ
+);
+
+// Dining area lighting.
+createPointLight(
+    '#fff1e5',
+    16,
+    8,
+    tableX,
+    3.5,
+    tableZ
+);
+
+// Warm fireplace lighting.
+const fireplaceLight = createPointLight(
+    '#ff993d',
+    10,
+    7,
+    0,
+    1.5,
+    fireplaceBackZ + 1.5
+);
+
 // ==================== TEXTURES ====================
 
-// Load diffuse, normal and roughness maps for PBR materials.
+// Load diffuse, normal and roughness maps.
 function loadTextures(folder, prefix, repeatX, repeatY) {
     const path = `/textures/${folder}/${prefix}`;
 
@@ -319,43 +353,34 @@ function loadTextures(folder, prefix, repeatX, repeatY) {
     };
 }
 
-// Use matching wooden textures for the floor and ceiling.
-const floorTextures = loadTextures(
-    'wooden_floor', 'wood', 2.7, 3.6
-);
+// Wooden floor and ceiling.
+const floorTextures = loadTextures('wooden_floor', 'wood', 6, 3);
+const ceilingTextures = loadTextures('wooden_floor', 'wood', 2.5, 5);
 
-const ceilingTextures = loadTextures(
-    'wooden_floor', 'wood', 2.25, 4.5
-);
+// Wooden beams, mantel and logs.
+const beamTextures = loadTextures('wooden_beams', 'wood', 1, 2);
 
-const beamTextures = loadTextures(
-    'wooden_beams', 'wood', 1, 2
-);
+// Fireplace stone.
+const stoneTextures = loadTextures('fireplace_stone', 'stone', 1, 1);
 
-const frameTextures = loadTextures(
-    'wooden_beams', 'wood', 1, 2
-);
+// Plastered interior walls.
+const wallTextures = loadTextures('plastered_wall', 'wall', 3, 2);
 
-const wallTextures = loadTextures(
-    'fireplace_stone', 'stone', 4.2, 2
-);
+// Rotate the floor textures.
+Object.values(floorTextures).forEach(texture => {
+    texture.center.set(0.5, 0.5);
+    texture.rotation = 0;
+});
 
-const stoneTextures = loadTextures(
-    'fireplace_stone', 'stone', 1, 1
-);
-
-// Rotate the floor and ceiling textures.
-[
-    ...Object.values(floorTextures),
-    ...Object.values(ceilingTextures)
-].forEach(texture => {
+// Rotate the ceiling textures.
+Object.values(ceilingTextures).forEach(texture => {
     texture.center.set(0.5, 0.5);
     texture.rotation = Math.PI / 2;
 });
 
 // ==================== MATERIALS ====================
 
-// Create PBR materials with adjustable HEX colors and brightness.
+// Create a PBR material with adjustable brightness.
 function createMaterial(
     textures,
     color,
@@ -366,8 +391,7 @@ function createMaterial(
     return new THREE.MeshStandardMaterial({
         ...textures,
 
-        color: new THREE.Color(color)
-            .multiplyScalar(brightness),
+        color: new THREE.Color(color).multiplyScalar(brightness),
 
         normalScale: new THREE.Vector2(
             normalStrength,
@@ -379,59 +403,58 @@ function createMaterial(
     });
 }
 
-// Natural walnut flooring.
 const floorMaterial = createMaterial(
-    floorTextures,
-    '#d6c7b8',
-    0.75,
-    0.45
+    floorTextures, '#a8a8a8', 0.85, 0.45, 1.4
 );
 
-// Matching wooden ceiling.
 const ceilingMaterial = createMaterial(
-    ceilingTextures,
-    '#d6c7b8',
-    0.85,
-    0.5
+    ceilingTextures, '#a8a8a8', 0.85, 0.45, 1.4
 );
 
-// Dark walnut beams.
-const beamMaterial = createMaterial(
-    beamTextures,
-    '#b5a89c',
-    0.85,
-    0.4,
-    1.35
-);
+// Charcoal wooden beams.
+const beamMaterial = new THREE.MeshStandardMaterial({
+    color: '#2c2929',
+    normalMap: beamTextures.normalMap,
+    roughnessMap: beamTextures.roughnessMap,
+    normalScale: new THREE.Vector2(0.35, 0.35),
+    roughness: 0.9,
+    metalness: 0
+});
 
-// Matching window frames.
-const frameMaterial = createMaterial(
-    frameTextures,
-    '#b5a89c',
-    0.85,
-    0.4,
-    1.25
-);
+// Matte metal window frames.
+const frameMaterial = new THREE.MeshStandardMaterial({
+    color: '#2c2929',
+    roughness: 0.65,
+    metalness: 0.35
+});
 
-// Neutral gray stone for the walls.
+// Plastered walls.
 const wallMaterial = createMaterial(
-    wallTextures,
-    '#d4d4d4',
-    1,
-    0.65,
-    4.5
+    wallTextures, '#595959', 1, 1, 4.0
 );
 
-// Matching stone for the fireplace platform and chimney.
+const backWallMaterial = createMaterial(
+    wallTextures, '#595959', 1, 0.65, 1.0
+);
+
+// Fireplace materials.
 const stoneMaterial = createMaterial(
-    stoneTextures,
-    '#d4d4d4',
-    1,
-    0.8,
-    4.5
+    stoneTextures, '#ded2c4', 1, 0.8, 1.8
 );
 
-// Transparent glass keeps the exterior visible.
+const fireboxMaterial = createMaterial(
+    stoneTextures, '#51443a', 1, 0.65
+);
+
+const mantelMaterial = createMaterial(
+    beamTextures, '#b5a08a', 0.85, 0.4, 1.4
+);
+
+const logMaterial = createMaterial(
+    beamTextures, '#665044', 1, 0.6
+);
+
+// Transparent window glass.
 const glassMaterial = new THREE.MeshStandardMaterial({
     color: '#aaccee',
     transparent: true,
@@ -441,25 +464,29 @@ const glassMaterial = new THREE.MeshStandardMaterial({
     depthWrite: false
 });
 
-// ==================== FLOOR AND BACK WALL ====================
+// Wooden picture frames.
+const pictureFrameMaterial = new THREE.MeshStandardMaterial({
+    color: '#594335',
+    roughness: 0.9,
+    metalness: 0
+});
 
-// The upper surface of the floor is at y = 0.
+// ==================== FLOOR ====================
+
 createBox(
-    roomWidth,
-    0.2,
-    roomDepth,
+    roomWidth, 0.2, roomDepth,
     floorMaterial,
-    0,
-    -0.1,
-    0
+    0, -0.1, 0
 );
 
-// Leave an opening for the window behind the Christmas tree.
+// ==================== BACK WALL ====================
+
+// Leave space for the window behind the Christmas tree.
 createBox(
     roomWidth - backWindowWidth,
     wallHeight,
     wallThickness,
-    wallMaterial,
+    backWallMaterial,
     -backWindowWidth / 2,
     wallHeight / 2,
     backWallZ
@@ -467,7 +494,7 @@ createBox(
 
 // ==================== LEFT WALL ====================
 
-// Create the wall outline, including the triangular roof section.
+// Create the wall outline including the roof section.
 const leftWallShape = new THREE.Shape();
 
 leftWallShape.moveTo(-halfDepth, 0);
@@ -485,21 +512,21 @@ const leftWallGeometry = new THREE.ExtrudeGeometry(
     }
 );
 
-// Remove the exterior face to allow viewing the room from outside.
-const positions = leftWallGeometry.attributes.position;
-const normals = leftWallGeometry.attributes.normal;
+// Remove the exterior face for viewing from outside.
+const wallPositions = leftWallGeometry.attributes.position;
+const wallNormals = leftWallGeometry.attributes.normal;
 
-const indices = [];
+const wallIndices = [];
 
-for (let i = 0; i < positions.count; i += 3) {
-    if (normals.getZ(i) > -0.99) {
-        indices.push(i, i + 1, i + 2);
+for (let i = 0; i < wallPositions.count; i += 3) {
+    if (wallNormals.getZ(i) > -0.99) {
+        wallIndices.push(i, i + 1, i + 2);
     }
 }
 
-leftWallGeometry.setIndex(indices);
+leftWallGeometry.setIndex(wallIndices);
 
-// Normalize UV coordinates across the wall surface.
+// Normalize the wall UV coordinates.
 const wallUV = leftWallGeometry.attributes.uv;
 
 for (let i = 0; i < wallUV.count; i++) {
@@ -515,21 +542,17 @@ wallUV.needsUpdate = true;
 const leftWall = createMesh(
     leftWallGeometry,
     wallMaterial,
-    leftWallX,
-    0,
-    0
+    leftWallX, 0, 0
 );
 
 leftWall.rotation.y = Math.PI / 2;
 
 // ==================== RIGHT PANORAMIC WINDOWS ====================
 
-// Distribute the main vertical frames evenly along the right wall.
+// Main vertical frames.
 for (let i = 0; i <= windowCount; i++) {
     createBox(
-        0.25,
-        wallHeight,
-        0.22,
+        0.25, wallHeight, 0.22,
         frameMaterial,
         rightWallX,
         wallHeight / 2,
@@ -537,62 +560,39 @@ for (let i = 0; i <= windowCount; i++) {
     );
 }
 
-// Bottom horizontal frame.
+// Bottom, top and middle horizontal frames.
 createBox(
-    0.25,
-    0.2,
-    roomDepth,
+    0.25, 0.2, roomDepth,
     frameMaterial,
-    rightWallX,
-    0.1,
-    0
+    rightWallX, 0.1, 0
 );
 
-// Top horizontal frame.
 createBox(
-    0.25,
-    0.25,
-    roomDepth,
+    0.25, 0.25, roomDepth,
     frameMaterial,
-    rightWallX,
-    wallHeight - 0.125,
-    0
+    rightWallX, wallHeight - 0.125, 0
 );
 
-// Middle horizontal frame.
 createBox(
-    0.12,
-    0.065,
-    roomDepth,
+    0.12, 0.065, roomDepth,
     frameMaterial,
-    rightWallX,
-    wallHeight / 2 - 0.1,
-    0
+    rightWallX, wallHeight / 2 - 0.1, 0
 );
 
-// Add thinner vertical bars and transparent glass panels.
+// Thin vertical bars and glass panels.
 for (let i = 0; i < windowCount; i++) {
     const z = windowStartZ + (i + 0.5) * windowWidth;
 
     createBox(
-        0.12,
-        wallHeight - 0.2,
-        0.065,
+        0.12, wallHeight - 0.2, 0.065,
         frameMaterial,
-        rightWallX,
-        wallHeight / 2,
-        z
+        rightWallX, wallHeight / 2, z
     );
 
     const glass = createMesh(
-        new THREE.PlaneGeometry(
-            windowWidth,
-            wallHeight - 0.2
-        ),
+        new THREE.PlaneGeometry(windowWidth, wallHeight - 0.2),
         glassMaterial,
-        rightWallX,
-        wallHeight / 2,
-        z
+        rightWallX, wallHeight / 2, z
     );
 
     glass.rotation.y = Math.PI / 2;
@@ -600,12 +600,10 @@ for (let i = 0; i < windowCount; i++) {
 
 // ==================== BACK WINDOW ====================
 
-// Create the main vertical frames.
+// Main vertical frames.
 for (let i = 0; i < 2; i++) {
     createBox(
-        0.22,
-        wallHeight,
-        0.25,
+        0.22, wallHeight, 0.25,
         frameMaterial,
         backWindowStartX + i * (backWindowWidth - 0.1),
         wallHeight / 2,
@@ -613,65 +611,42 @@ for (let i = 0; i < 2; i++) {
     );
 }
 
-// Bottom horizontal frame.
+// Bottom and top frames.
 createBox(
-    backWindowWidth,
-    0.2,
-    0.25,
+    backWindowWidth, 0.2, 0.25,
     frameMaterial,
-    backWindowCenterX,
-    0.1,
-    backWallZ
+    backWindowCenterX, 0.1, backWallZ
 );
 
-// Top horizontal frame.
 createBox(
-    backWindowWidth,
-    0.25,
-    0.25,
+    backWindowWidth, 0.25, 0.25,
     frameMaterial,
-    backWindowCenterX,
-    wallHeight - 0.125,
-    backWallZ
+    backWindowCenterX, wallHeight - 0.125, backWallZ
 );
 
-// Central vertical bar.
+// Central vertical and horizontal bars.
 createBox(
-    0.065,
-    wallHeight - 0.2,
-    0.12,
+    0.065, wallHeight - 0.2, 0.12,
     frameMaterial,
-    backWindowCenterX,
-    wallHeight / 2,
-    backWallZ
+    backWindowCenterX, wallHeight / 2, backWallZ
 );
 
-// Central horizontal bar.
 createBox(
-    backWindowWidth,
-    0.065,
-    0.12,
+    backWindowWidth, 0.065, 0.12,
     frameMaterial,
-    backWindowCenterX,
-    wallHeight / 2 - 0.1,
-    backWallZ
+    backWindowCenterX, wallHeight / 2 - 0.1, backWallZ
 );
 
 // Back window glass.
 createMesh(
-    new THREE.PlaneGeometry(
-        backWindowWidth,
-        wallHeight - 0.2
-    ),
+    new THREE.PlaneGeometry(backWindowWidth, wallHeight - 0.2),
     glassMaterial,
-    backWindowCenterX,
-    wallHeight / 2,
-    backWallZ
+    backWindowCenterX, wallHeight / 2, backWallZ
 );
 
 // ==================== UPPER PANORAMIC WINDOWS ====================
 
-// Triangular glass follows the shape of the roof.
+// Create triangular glass following the roof.
 const triangleShape = new THREE.Shape();
 
 triangleShape.moveTo(-halfDepth, 0);
@@ -682,14 +657,12 @@ triangleShape.closePath();
 const upperGlass = createMesh(
     new THREE.ShapeGeometry(triangleShape),
     glassMaterial,
-    rightWallX,
-    wallHeight,
-    0
+    rightWallX, wallHeight, 0
 );
 
 upperGlass.rotation.y = Math.PI / 2;
 
-// Calculate frame height according to the roof slope.
+// Calculate the height of the upper window frames.
 function getUpperFrameHeight(z) {
     return roofRise * (1 - Math.abs(z) / halfDepth);
 }
@@ -700,9 +673,7 @@ for (let i = 1; i < windowCount; i++) {
     const height = getUpperFrameHeight(z);
 
     createBox(
-        0.25,
-        height,
-        0.22,
+        0.25, height, 0.22,
         frameMaterial,
         rightWallX,
         wallHeight + height / 2,
@@ -710,15 +681,13 @@ for (let i = 1; i < windowCount; i++) {
     );
 }
 
-// Thinner upper window bars.
+// Thin upper window bars.
 for (let i = 0; i < windowCount; i++) {
     const z = windowStartZ + (i + 0.5) * windowWidth;
     const height = getUpperFrameHeight(z);
 
     createBox(
-        0.12,
-        height,
-        0.065,
+        0.12, height, 0.065,
         frameMaterial,
         rightWallX,
         wallHeight + height / 2,
@@ -726,12 +695,10 @@ for (let i = 0; i < windowCount; i++) {
     );
 }
 
-// Wooden borders follow both sides of the roof.
+// Sloped window borders.
 for (const side of [-1, 1]) {
     const roofFrame = createBox(
-        0.25,
-        0.22,
-        roofLength,
+        0.25, 0.22, roofLength,
         frameMaterial,
         rightWallX,
         roofMiddleHeight,
@@ -741,13 +708,11 @@ for (const side of [-1, 1]) {
     roofFrame.rotation.x = side * roofAngle;
 }
 
-// ==================== CEILING AND WOODEN BEAMS ====================
+// ==================== CEILING AND BEAMS ====================
 
-// Keep the front half open for a clear view of the interior.
+// Keep the front half open to view the interior.
 const backCeiling = createBox(
-    roomWidth,
-    0.2,
-    roofLength,
+    roomWidth, 0.2, roofLength,
     ceilingMaterial,
     0,
     roofMiddleHeight,
@@ -756,31 +721,26 @@ const backCeiling = createBox(
 
 backCeiling.rotation.x = -roofAngle;
 
-// Main horizontal beam at the highest point of the roof.
+// Main horizontal beam.
 createBox(
-    roomWidth,
-    0.35,
-    0.3,
+    roomWidth, 0.45, 0.4,
     beamMaterial,
-    0,
-    roofHeight - 0.2,
-    0
+    0, roofHeight - 0.25, 0
 );
 
-// Distribute seven sloped beams evenly across the ceiling.
-const beamCount = 7;
+// Distribute six beams across the ceiling.
+const beamCount = 6;
 
 for (let i = 0; i < beamCount; i++) {
-    const x = -halfWidth + 0.2 +
+    const x =
+        -halfWidth + 0.2 +
         i * (roomWidth - 0.4) / (beamCount - 1);
 
     const beam = createBox(
-        0.22,
-        0.35,
-        roofLength,
+        0.38, 0.45, roofLength,
         beamMaterial,
         x,
-        roofMiddleHeight - 0.15,
+        roofMiddleHeight - 0.25,
         -halfDepth / 2
     );
 
@@ -789,178 +749,207 @@ for (let i = 0; i < beamCount; i++) {
 
 // ==================== FIREPLACE ====================
 
-loadModel('fireplace', gltf => {
-    const fireplace = gltf.scene;
+const fireplaceWidth = 3.5;
+const fireplaceDepth = 1.25;
+const hearthHeight = 0.35;
 
-    // Match the fireplace to the surrounding neutral gray stone.
-    modifyMaterials(fireplace, material => {
-        material.color?.set('#d4d4d4').multiplyScalar(2.5);
-    });
+const openingWidth = 2.2;
+const openingHeight = 1.65;
 
-    fireplace.scale.setScalar(1.8);
+const openingBottom = hearthHeight + 0.12;
+const openingTop = openingBottom + openingHeight;
 
-    const { box, size } = getBounds(fireplace);
+const pillarWidth = (fireplaceWidth - openingWidth) / 2;
+const fireplaceZ = fireplaceBackZ + fireplaceDepth / 2;
 
-    const platformWidth = size.x + 0.7;
-    const platformHeight = 0.6;
-    const platformDepth = size.z + 0.55;
-
-    // Position the fireplace above the custom stone platform.
-    fireplace.position.set(
-        0,
-        platformHeight - box.min.y,
-        fireplaceBackZ - box.min.z
+// Create stone boxes with adjusted UV coordinates.
+function stoneBox(width, height, depth, x, y, z) {
+    const geometry = new THREE.BoxGeometry(
+        width, height, depth
     );
 
-    scene.add(fireplace);
+    adjustBoxUV(geometry, width, height, depth);
 
-    const { center } = getBounds(fireplace);
-
-    // Create the platform and adjust its texture coordinates.
-    const platformGeometry = new THREE.BoxGeometry(
-        platformWidth,
-        platformHeight,
-        platformDepth
-    );
-
-    adjustBoxUV(
-        platformGeometry,
-        platformWidth,
-        platformHeight,
-        platformDepth
-    );
-
-    createMesh(
-        platformGeometry,
+    return createMesh(
+        geometry,
         stoneMaterial,
-        center.x,
-        platformHeight / 2,
-        fireplaceBackZ + platformDepth / 2
+        x, y, z
     );
+}
 
-    // Extend the chimney above the original fireplace model.
-    const chimneyWidth = size.x * 0.85;
-    const chimneyDepth = size.z * 0.85;
+// Stone hearth.
+stoneBox(
+    3.85, hearthHeight, 1.8,
+    0,
+    hearthHeight / 2,
+    fireplaceBackZ + 0.9
+);
 
-    const chimneyBottom = platformHeight + size.y * 0.65;
-    const chimneyHeight = wallHeight + 0.5 - chimneyBottom;
+// Projecting stone slab.
+stoneBox(
+    3.95, 0.12, 1.85,
+    0,
+    hearthHeight + 0.06,
+    fireplaceBackZ + 0.925
+);
 
-    const chimneyGeometry = new THREE.BoxGeometry(
-        chimneyWidth,
-        chimneyHeight,
-        chimneyDepth
+// Two stone pillars.
+for (const side of [-1, 1]) {
+    stoneBox(
+        pillarWidth,
+        openingHeight,
+        fireplaceDepth,
+        side * (openingWidth + pillarWidth) / 2,
+        openingBottom + openingHeight / 2,
+        fireplaceZ
     );
+}
 
-    // Modify the upper vertices to match the ceiling slope.
-    const vertices = chimneyGeometry.attributes.position;
+// Back wall of the firebox.
+createBox(
+    openingWidth, openingHeight, 0.16,
+    fireboxMaterial,
+    0,
+    openingBottom + openingHeight / 2,
+    fireplaceBackZ + 0.12
+);
 
-    for (let i = 0; i < vertices.count; i++) {
-        if (vertices.getY(i) > 0) {
-            const worldZ =
-                fireplaceBackZ +
-                chimneyDepth / 2 +
-                vertices.getZ(i);
+// ==================== CHIMNEY ====================
 
-            const ceilingHeight =
-                wallHeight +
-                (worldZ + halfDepth) *
-                (roofRise / halfDepth);
+const chimneyHeight = wallHeight + 0.5 - openingTop;
 
-            vertices.setY(
-                i,
-                ceilingHeight - 0.1 -
-                (chimneyBottom + chimneyHeight / 2)
-            );
-        }
+const chimneyGeometry = new THREE.BoxGeometry(
+    fireplaceWidth,
+    chimneyHeight,
+    fireplaceDepth
+);
+
+const chimneyVertices = chimneyGeometry.attributes.position;
+
+// Adjust the upper vertices to follow the ceiling.
+for (let i = 0; i < chimneyVertices.count; i++) {
+    if (chimneyVertices.getY(i) > 0) {
+        const z = fireplaceZ + chimneyVertices.getZ(i);
+
+        const ceilingY =
+            wallHeight +
+            (z + halfDepth) * roofRise / halfDepth;
+
+        chimneyVertices.setY(
+            i,
+            ceilingY - 0.12 -
+            (openingTop + chimneyHeight / 2)
+        );
     }
+}
 
-    vertices.needsUpdate = true;
+chimneyVertices.needsUpdate = true;
+chimneyGeometry.computeVertexNormals();
 
-    chimneyGeometry.computeVertexNormals();
+adjustBoxUV(
+    chimneyGeometry,
+    fireplaceWidth,
+    chimneyHeight,
+    fireplaceDepth
+);
 
-    adjustBoxUV(
-        chimneyGeometry,
-        chimneyWidth,
-        chimneyHeight,
-        chimneyDepth
+createMesh(
+    chimneyGeometry,
+    stoneMaterial,
+    0,
+    openingTop + chimneyHeight / 2,
+    fireplaceZ
+);
+
+// ==================== WOODEN MANTEL ====================
+
+createBox(
+    3.75, 0.28, 0.55,
+    mantelMaterial,
+    0,
+    openingTop + 0.48,
+    fireplaceBackZ + fireplaceDepth + 0.12
+);
+
+// ==================== FIREPLACE LOGS ====================
+
+// Create three wooden logs inside the fireplace.
+for (let i = 0; i < 3; i++) {
+    const log = createMesh(
+        new THREE.CylinderGeometry(0.095, 0.12, 1.35, 12),
+        logMaterial,
+        0,
+        openingBottom + 0.12 + i * 0.045,
+        fireplaceBackZ + 0.65 + i * 0.14
     );
 
-    createMesh(
-        chimneyGeometry,
-        stoneMaterial,
-        center.x,
-        chimneyBottom + chimneyHeight / 2,
-        fireplaceBackZ + chimneyDepth / 2
-    );
+    log.rotation.z = Math.PI / 2;
+    log.rotation.y = (i - 1) * 0.22;
+}
 
-    // ==================== ANIMATED FIRE ====================
+// ==================== ANIMATED FIRE ====================
 
-    loadModel('fire', gltf => {
-        const fire = gltf.scene;
+loadModel('fire', gltf => {
+    const fire = gltf.scene;
+    const unwantedMeshes = [];
 
-        const unwantedMeshes = [];
+    // Keep only the flame meshes.
+    fire.traverse(child => {
+        if (!child.isMesh) return;
 
-        // Keep only the flame meshes.
-        fire.traverse(child => {
-            if (!child.isMesh) return;
-
-            if (child.material.name === 'fire') {
-                child.material = new THREE.MeshBasicMaterial({
-                    color: new THREE.Color('#ff9a38')
-                        .multiplyScalar(2),
-
-                    transparent: true,
-                    opacity: 0.85,
-                    side: THREE.DoubleSide,
-                    depthWrite: false,
-                    depthTest: true,
-                    blending: THREE.AdditiveBlending
-                });
-            } else {
-                unwantedMeshes.push(child);
-            }
-        });
-
-        unwantedMeshes.forEach(mesh => {
-            mesh.removeFromParent();
-        });
-
-        // Resize the fire using a group to preserve its animation.
-        const { size: fireSize } = getBounds(fire);
-
-        const fireGroup = new THREE.Group();
-        fireGroup.add(fire);
-
-        fireGroup.scale.set(
-            1.5 / Math.max(fireSize.x, 0.001),
-            1.1 / Math.max(fireSize.y, 0.001),
-            0.45 / Math.max(fireSize.z, 0.001)
-        );
-
-        // Position the flames and light inside the fireplace.
-        const fireX = center.x;
-        const fireY = platformHeight + 0.15;
-        const fireZ = fireplaceBackZ + size.z * 0.45;
-
-        placeModel(fireGroup, fireX, fireY, fireZ);
-
-        scene.add(fireGroup);
-
-        fireplaceLight.position.set(
-            fireX,
-            fireY + 0.5,
-            fireZ + 0.15
-        );
-
-        // Play the embedded animation continuously.
-        if (gltf.animations.length > 0) {
-            fireMixer = new THREE.AnimationMixer(fire);
-
-            fireMixer.clipAction(gltf.animations[0])
-                .setLoop(THREE.LoopRepeat, Infinity)
-                .play();
+        if (child.material.name === 'fire') {
+            child.material = new THREE.MeshBasicMaterial({
+                color: new THREE.Color('#ff8c25').multiplyScalar(1.8),
+                transparent: true,
+                opacity: 0.85,
+                side: THREE.DoubleSide,
+                depthWrite: false,
+                depthTest: true,
+                blending: THREE.AdditiveBlending
+            });
+        } else {
+            unwantedMeshes.push(child);
         }
     });
+
+    unwantedMeshes.forEach(mesh => {
+        mesh.removeFromParent();
+    });
+
+    // Resize the fire using a group.
+    const { size: fireSize } = getBounds(fire);
+
+    const fireGroup = new THREE.Group();
+    fireGroup.add(fire);
+
+    fireGroup.scale.set(
+        1.8 / fireSize.x,
+        1.35 / fireSize.y,
+        0.75 / fireSize.z
+    );
+
+    const fireX = 0;
+    const fireY = openingBottom + 0.12;
+    const fireZ = fireplaceBackZ + 0.72;
+
+    placeModel(fireGroup, fireX, fireY, fireZ);
+
+    scene.add(fireGroup);
+
+    fireplaceLight.position.set(
+        fireX,
+        fireY + 0.5,
+        fireZ + 0.15
+    );
+
+    // Play the embedded animation continuously.
+    if (gltf.animations.length > 0) {
+        fireMixer = new THREE.AnimationMixer(fire);
+
+        fireMixer.clipAction(gltf.animations[0])
+            .setLoop(THREE.LoopRepeat, Infinity)
+            .play();
+    }
 });
 
 // ==================== CHRISTMAS TREE ====================
@@ -968,12 +957,10 @@ loadModel('fireplace', gltf => {
 loadModel('christmas_tree', gltf => {
     const christmasTree = gltf.scene;
 
-    // Scale the tree and measure its dimensions.
-    scaleToHeight(christmasTree, 5);
+    scaleToHeight(christmasTree, 4.6);
 
     const { size } = getBounds(christmasTree);
 
-    // Rotate the tree so the star is visible from the front.
     christmasTree.rotation.y = Math.PI / 4;
 
     placeModel(christmasTree, treeX, 0, treeZ);
@@ -982,72 +969,23 @@ loadModel('christmas_tree', gltf => {
 
     const { box, center } = getBounds(christmasTree);
 
-    // Burgundy ornaments with glossy and matte finishes.
-    const redBaubleMaterial = new THREE.MeshStandardMaterial({
-        color: '#781b29',
-        metalness: 0.4,
-        roughness: 0.25
-    });
-
-    const matteBaubleMaterial = new THREE.MeshStandardMaterial({
-        color: '#8b2030',
-        metalness: 0.1,
-        roughness: 0.65
-    });
-
-    const baubleGeometry = new THREE.SphereGeometry(
-        0.085 * (5 / 4.2),
-        24,
-        24
-    );
-
-    // Arrange ornaments in circular layers.
-    for (let level = 0; level < 7; level++) {
-        const heightRatio = 0.15 + level * 0.105;
-
-        const radius =
-            size.x / 2 * (1 - heightRatio) * 0.88;
-
-        const count = 9 - level;
-
-        for (let i = 0; i < count; i++) {
-            const angle =
-                i / count * Math.PI * 2 + level * 0.8;
-
-            const material = i % 2 === 0
-                ? redBaubleMaterial
-                : matteBaubleMaterial;
-
-            createMesh(
-                baubleGeometry,
-                material,
-                center.x + Math.cos(angle) * radius,
-                box.min.y + size.y * heightRatio,
-                center.z + Math.sin(angle) * radius
-            );
-        }
-    }
-
-    // Small emissive bulbs create golden Christmas lights.
-    const lightGeometry = new THREE.SphereGeometry(
-        0.016,
-        8,
-        8
-    );
+    // Small golden Christmas lights.
+    const lightGeometry = new THREE.SphereGeometry(0.016, 8, 8);
 
     const lightMaterial = new THREE.MeshStandardMaterial({
-        color: '#ffdd99',
-        emissive: '#ffb347',
-        emissiveIntensity: 3,
+        color: '#ffe0ad',
+        emissive: '#ffbd65',
+        emissiveIntensity: 3.5,
         roughness: 0.3
     });
 
-    // Distribute the bulbs around the tree using trigonometry.
+    // Distribute the lights around the tree.
     for (let level = 0; level < 18; level++) {
         const heightRatio = 0.08 + level * 0.047;
 
         const radius =
-            size.x / 2 * (1 - heightRatio) * 0.90;
+            size.x / 2 *
+            (1 - heightRatio) * 0.90;
 
         const count = Math.max(
             5,
@@ -1056,7 +994,8 @@ loadModel('christmas_tree', gltf => {
 
         for (let i = 0; i < count; i++) {
             const angle =
-                i / count * Math.PI * 2 + level * 0.7;
+                i / count * Math.PI * 2 +
+                level * 0.7;
 
             createMesh(
                 lightGeometry,
@@ -1068,7 +1007,7 @@ loadModel('christmas_tree', gltf => {
         }
     }
 
-    // Low-intensity point lights illuminate nearby branches.
+    // Illuminate nearby branches.
     for (let i = 0; i < 3; i++) {
         createPointLight(
             '#ffc078',
@@ -1094,35 +1033,34 @@ loadModel('dining_table', gltf => {
     });
 
     scaleToHeight(diningTable, 1.25);
-
     placeModel(diningTable, tableX, 0, tableZ);
 
     scene.add(diningTable);
 
     const { size: tableSize } = getBounds(diningTable);
 
+    // Load and clone the dining chair.
     loadModel('dining_chair', gltf => {
         const chairModel = gltf.scene;
 
-        // Neutral gray-taupe upholstery matches the sofa.
         modifyMaterials(chairModel, material => {
-            material.color?.set('#c2c2c2').multiplyScalar(1.2);
+            material.color?.set('#928276');
             material.roughness = 0.9;
             material.metalness = 0;
         });
+
         scaleToHeight(chairModel, 1.5);
 
         const tableRadius =
             Math.max(tableSize.x, tableSize.z) / 2;
 
-        const chairDistance = tableRadius + 0.3;
+        const chairDistance = tableRadius + 0.45;
 
-        // Clone four chairs and arrange them around the table.
+        // Arrange four chairs around the table.
         for (let i = 0; i < 4; i++) {
             const chair = chairModel.clone();
 
-            const angle =
-                i * Math.PI / 2 + Math.PI / 4;
+            const angle = i * Math.PI / 2 + Math.PI / 4;
 
             const x =
                 tableX + Math.cos(angle) * chairDistance;
@@ -1130,7 +1068,7 @@ loadModel('dining_table', gltf => {
             const z =
                 tableZ + Math.sin(angle) * chairDistance;
 
-            // Rotate each chair toward the center of the table.
+            // Rotate each chair towards the table.
             chair.rotation.y = -angle - Math.PI / 2;
 
             placeModel(chair, x, 0, z);
@@ -1140,29 +1078,29 @@ loadModel('dining_table', gltf => {
     });
 });
 
-// ==================== SECTIONAL SOFA ====================
+// ==================== SOFA ====================
 
 loadModel('sofa', gltf => {
     const sofa = gltf.scene;
 
     const { size } = getBounds(sofa);
 
-    // Scale proportionally and rotate toward the interior.
-    sofa.scale.setScalar(5.7 / size.x);
+    // Scale the sofa proportionally.
+    sofa.scale.multiplyScalar(sofaWidth / size.x);
+
+    // Rotate the sofa towards the living area.
     sofa.rotation.y = Math.PI / 2;
 
     const { box, center } = getBounds(sofa);
 
-    // Position along the left wall, leaving space for the bookshelf.
-    sofa.position.set(
-        -halfWidth + 0.35 - box.min.x,
-        -box.min.y,
-        1.1 - center.z
-    );
+    // Align the sofa with the wall decorations.
+    sofa.position.x += -halfWidth + 0.35 - box.min.x;
+    sofa.position.y += -box.min.y;
+    sofa.position.z += sofaCenterZ - center.z;
 
-    // Neutral gray-taupe fabric with the original texture.
+    // Preserve the original fabric textures.
     modifyMaterials(sofa, material => {
-        material.color?.set('#6f6f6f').multiplyScalar(1.8);
+        material.color?.set('#b0b0b0');
         material.roughness = 1;
         material.metalness = 0;
     });
@@ -1170,68 +1108,23 @@ loadModel('sofa', gltf => {
     scene.add(sofa);
 });
 
-// ==================== DECORATIVE BLANKET ====================
-
-loadModel('blanket', gltf => {
-    const blanket = gltf.scene;
-
-    const unwantedMeshes = [];
-
-    // Keep only the draped blanket from the imported kit.
-    blanket.traverse(child => {
-        if (
-            child.isMesh &&
-            child.name !== 'blanket_01_blanket_0'
-        ) {
-            unwantedMeshes.push(child);
-        }
-    });
-
-    unwantedMeshes.forEach(mesh => {
-        mesh.removeFromParent();
-    });
-
-    // Resize the blanket to fit the chaise.
-    blanket.rotation.y = Math.PI / 2;
-
-    scaleToSize(blanket, 1.85, 1.05, 1.25);
-
-    // Apply a deep burgundy fabric color.
-    modifyMaterials(blanket, material => {
-        material.map = null;
-
-        material.color?.set('#3d3030');
-
-        material.roughness = 1;
-        material.metalness = 0;
-        material.side = THREE.DoubleSide;
-        material.needsUpdate = true;
-    });
-
-    // Position the blanket over the chaise.
-    placeModel(blanket, -3.55, 0.05, 3.15);
-
-    scene.add(blanket);
-});
-
 // ==================== CARPET ====================
 
 loadModel('carpet', gltf => {
     const carpet = gltf.scene;
 
-    scaleToSize(carpet, 6.2, 0.045, 6.0);
+    scaleToSize(carpet, 8.5, 0.045, 8.5);
 
-    // Neutral ivory contrasts with the darker furniture and floor.
+    // Warm beige and taupe carpet.
     modifyMaterials(carpet, material => {
-        material.color?.set('#c0c0c0');
-        material.roughness = 1;
+        material.color?.set('#d8c6af');
+        material.roughness = 0.85;
         material.metalness = 0;
         material.aoMapIntensity = 0.5;
         material.emissiveIntensity = 0;
     });
 
-    // Leave space between the carpet and fireplace.
-    placeModel(carpet, -2.65, 0.005, 1.4);
+    placeModel(carpet, carpetX, 0.005, carpetZ);
 
     scene.add(carpet);
 });
@@ -1243,46 +1136,21 @@ loadModel('coffee_table', gltf => {
 
     scaleToSize(coffeeTable, 2.0, 0.55, 1.75);
 
-    // Warm walnut color with a natural matte finish.
+    // Natural walnut color.
     modifyMaterials(coffeeTable, material => {
         material.color?.set('#e8d2ba');
-
         material.roughness = 0.85;
         material.metalness = 0;
     });
 
-    placeModel(coffeeTable, -1.95, 0.05, 0.3);
-
-    scene.add(coffeeTable);
-});
-
-// ==================== BOOKSHELF ====================
-
-loadModel('bookshelf', gltf => {
-    const bookshelf = gltf.scene;
-
-    // Scale the bookshelf to fill more of the back wall.
-    scaleToHeight(bookshelf, 4.6);
-
-    bookshelf.rotation.y = 0;
-
-    modifyMaterials(bookshelf, material => {
-        material.color?.set('#ffffff');
-        material.roughness = 0.85;
-        material.metalness = 0;
-    });
-
-    const { size } = getBounds(bookshelf);
-
-    // Position the bookshelf next to the fireplace.
     placeModel(
-        bookshelf,
-        -3.85,
-        0,
-        backWallZ + wallThickness / 2 + size.z / 2 + 0.05
+        coffeeTable,
+        coffeeTableX,
+        0.05,
+        coffeeTableZ
     );
 
-    scene.add(bookshelf);
+    scene.add(coffeeTable);
 });
 
 // ==================== WALL LAMPS ====================
@@ -1290,59 +1158,54 @@ loadModel('bookshelf', gltf => {
 loadModel('wall_lamp', gltf => {
     const lampModel = gltf.scene;
 
-    // Scale the wall lamp.
-    scaleToHeight(lampModel, 0.55);
-
-    // Rotate the lamp toward the interior.
-    lampModel.rotation.y = Math.PI / 2;
-
+    // Adjust the material finish.
     modifyMaterials(lampModel, material => {
-        material.roughness = 0.65;
-        material.metalness = 0.2;
+        material.roughness = 0.85;
+        material.metalness = 0.1;
     });
 
-    // Positions of the two lamps along the left wall.
-    const lampPositions = [-1.5, 2.5];
+    // Scale and rotate the cylindrical lamp.
+    scaleToHeight(lampModel, wallLampHeight);
+
+    lampModel.rotation.y = Math.PI / 2;
 
     const { size } = getBounds(lampModel);
 
     const lampX =
-        leftWallX + wallThickness + size.x / 2 + 0.02;
+        leftWallSurfaceX + size.x / 2 + 0.01;
 
-    const lampY = 3.1;
-
-    lampPositions.forEach(z => {
+    // Place two lamps symmetrically above the sofa.
+    wallLampPositions.forEach(z => {
         const lamp = lampModel.clone();
 
-        placeModel(
-            lamp,
-            lampX,
-            lampY,
-            z
-        );
+        placeModel(lamp, lampX, wallLampY, z);
 
         scene.add(lamp);
 
-        // Create upward and downward lighting.
+        // Create upward and downward wall lighting.
         for (const direction of [-1, 1]) {
             const light = new THREE.SpotLight(
-                '#ffc078',
-                9,
+                '#ffe2c4',
                 4,
+                3.5,
                 Math.PI / 5,
-                0.65,
+                0.8,
                 2
             );
 
             light.position.set(
-                lampX + 0.08,
-                lampY + 0.275 + direction * 0.3,
+                lampX + 0.15,
+                wallLampY +
+                    wallLampHeight / 2 +
+                    direction * 0.3,
                 z
             );
 
             light.target.position.set(
-                leftWallX + wallThickness,
-                lampY + 0.275 + direction * 1.5,
+                leftWallSurfaceX,
+                wallLampY +
+                    wallLampHeight / 2 +
+                    direction * 1.1,
                 z
             );
 
@@ -1351,6 +1214,107 @@ loadModel('wall_lamp', gltf => {
         }
     });
 });
+
+// ==================== WALL ART ====================
+
+// Create a framed photograph.
+function createWallPicture(imagePath, z) {
+    const pictureWidth = 1.65;
+    const pictureHeight = 2.35;
+
+    const frameThickness = 0.045;
+    const frameDepth = 0.06;
+
+    const pictureY = 3.0;
+
+    const pictureGroup = new THREE.Group();
+
+    // Load the photograph as a texture.
+    const pictureTexture = textureLoader.load(imagePath);
+
+    pictureTexture.colorSpace = THREE.SRGBColorSpace;
+
+    pictureTexture.anisotropy =
+        renderer.capabilities.getMaxAnisotropy();
+
+    const pictureMaterial = new THREE.MeshStandardMaterial({
+        map: pictureTexture,
+        color: '#ffffff',
+        roughness: 1,
+        metalness: 0
+    });
+
+    // Create the photograph surface.
+    const picture = new THREE.Mesh(
+        new THREE.PlaneGeometry(
+            pictureWidth,
+            pictureHeight
+        ),
+        pictureMaterial
+    );
+
+    picture.position.z = frameDepth / 2;
+
+    pictureGroup.add(picture);
+
+    // Create an individual wooden frame piece.
+    function addFramePart(width, height, x, y) {
+        const frame = new THREE.Mesh(
+            new THREE.BoxGeometry(
+                width,
+                height,
+                frameDepth
+            ),
+            pictureFrameMaterial
+        );
+
+        frame.position.set(x, y, 0.02);
+
+        pictureGroup.add(frame);
+    }
+
+    // Top and bottom frame pieces.
+    for (const side of [-1, 1]) {
+        addFramePart(
+            pictureWidth + frameThickness * 2,
+            frameThickness,
+            0,
+            side * (pictureHeight + frameThickness) / 2
+        );
+    }
+
+    // Left and right frame pieces.
+    for (const side of [-1, 1]) {
+        addFramePart(
+            frameThickness,
+            pictureHeight,
+            side * (pictureWidth + frameThickness) / 2,
+            0
+        );
+    }
+
+    // Rotate the photograph towards the room.
+    pictureGroup.rotation.y = Math.PI / 2;
+
+    pictureGroup.position.set(
+        leftWallSurfaceX + 0.035,
+        pictureY,
+        z
+    );
+
+    scene.add(pictureGroup);
+}
+
+// Place the photographs between the lamps.
+createWallPicture(
+    '/textures/wall_art/picture_01.jpg',
+    picturePositions[0]
+);
+
+createWallPicture(
+    '/textures/wall_art/picture_02.jpg',
+    picturePositions[1]
+);
 
 // ==================== ANIMATION LOOP ====================
 
@@ -1367,9 +1331,9 @@ function animate(timestamp) {
         fireMixer.update(delta);
     }
 
-    // Combine sine waves to simulate natural flickering firelight.
+    // Simulate natural flickering firelight.
     fireplaceLight.intensity =
-        8 +
+        10 +
         Math.sin(time * 7) * 0.4 +
         Math.sin(time * 13) * 0.2;
 
@@ -1382,7 +1346,6 @@ requestAnimationFrame(animate);
 
 // ==================== WINDOW RESIZE ====================
 
-// Update the camera and renderer when the window is resized.
 window.addEventListener('resize', () => {
     camera.aspect =
         window.innerWidth / window.innerHeight;
