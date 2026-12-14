@@ -1,313 +1,214 @@
-# Let It Glow — Model Sources and Implementation
+# Let It Glow — Model Sources
 
+**Student:** Mirjana Arsenoska  
 **Course:** Computer Graphics  
 **Assignment:** Assignment 1  
-**Student:** Mirjana Arsenoska  
+**Project:** Let It Glow  
 
-## 1. Project Overview
+## 1. Project Description
 
-Let It Glow is a 3D Christmas-themed mountain chalet created using Three.js. The environment combines imported 3D models, custom geometry, PBR textures, animated elements and lighting to create a warm and cozy winter interior.
+Let It Glow is an interactive 3D winter chalet developed using
+Three.js. The environment combines externally sourced 3D models,
+custom architectural geometry, procedural decorations, textures,
+lighting and animation to create a cozy Christmas-themed interior.
 
-The project demonstrates 3D transformations, model loading, material customization, texture mapping, animation, lighting and post-processing techniques.
+## 2. External 3D Models
 
-## 2. 3D Models
+All imported models are stored in the `public/models/` directory
+and loaded in GLB format using Three.js GLTFLoader.
 
-The following external 3D models are used in the scene. All models are imported in GLB format using Three.js GLTFLoader.
+| Model | File | Author / Provider | Source |
+|---|---|---|---|
+| Fireplace Animated | `fire.glb` | tamminen | [Sketchfab](https://sketchfab.com/3d-models/fireplace-animated-1719cc7af35048259146ca50e90dc8c3) |
+| Christmas Tree | `christmas_tree.glb` | Erwin's Studio | [Fab](https://www.fab.com/listings/aa4114bd-4640-4e31-b52e-d2726b6c7363) |
+| Fluted Wood Pedestal Dining Table | `dining_table.glb` | FurniMesh | [FurniMesh](https://furnimesh.com/library/tables/dining-table/a-round-dining-table-with-a-thick-8opjv9/) |
+| Modern Upholstered Wood Dining Chair | `dining_chair.glb` | FurniMesh | [FurniMesh](https://furnimesh.com/library/seating/dining-chair/a-modern-upholstered-dining-armchair-featuring-a-5iaad7/) |
+| Contemporary Gray Fabric Sofa | `sofa.glb` | FurniMesh | [FurniMesh](https://furnimesh.com/library/sofas/sofa/this-is-a-contemporary-deepseated-sofa-upholstered-g38e3a/) |
+| Shapespark Low Poly Blankets Kit | `blanket.glb` | Shapespark | [Sketchfab](https://sketchfab.com/3d-models/shapespark-low-poly-blankets-kit-06963f2b245143da90a0ad3fedc055c5) |
+| Contemporary Floral Medallion Rug | `carpet.glb` | Amazon.com (Amazon Berkeley Objects), compressed by CodePawl | [2Dto3D](https://2dto3d.app/free-3d-models/rugs#B0714MJKZW) |
+| Live Edge Wood Side Table | `coffee_table.glb` | FurniMesh | [FurniMesh](https://furnimesh.com/library/tables/side-table/a-small-side-table-featuring-a-thick-muh02n/) |
+| Cylindrical Up-and-Down Wall Lamp | `wall_lamp.glb` | Innerscene (provider) | [Innerscene](https://www.innerscene.com/v/1d0pMl8in3vxFFb9j4gaKj) |
+| Dome - Metal Dome Pendant | `dining_lamp.glb` | Innerscene (provider) | [Innerscene](https://www.innerscene.com/v/6HUcU8UquDed8b27aL3syV) |
+| Decorative Christmas Deer (Low Poly) | `reindeer.glb` | Andrey 3D | [Sketchfab](https://sketchfab.com/3d-models/decorative-christmas-deer-low-poly-ebcf214c47a84eb48abe70151249a762) |
+| Gold Ribbon Bow | `bow.glb` | Mint | [Mint](https://mint.gg/free-3d-models/gold-ribbon-bow) |
+| Book Stack | `books.glb` | Melisa🌸 | [Sketchfab](https://sketchfab.com/3d-models/book-stack-198d3bdc5384426b9695394a82bc3825) |
+| Modern Ceramic Mug – Clean Topology – Game Ready | `mug.glb` | meldonthato2 | [Sketchfab](https://sketchfab.com/3d-models/modern-ceramic-mug-clean-topology-game-ready-43d0926318c74bf08ff4986a4bd06b34) |
 
-| Model | Author | Source | License | Link |
-|---|---|---|---|---|
-| Fireplace Animated | tamminen | Sketchfab | CC BY | [View model](https://sketchfab.com/3d-models/fireplace-animated-1719cc7af35048259146ca50e90dc8c3) |
-| Christmas Tree | Erwin's Studio | Fab | Not specified | [View model](https://www.fab.com/listings/aa4114bd-4640-4e31-b52e-d2726b6c7363) |
-| Mid-Century Upholstered Wood Chair | FurniMesh | FurniMesh | To be verified | [View model](https://furnimesh.com/library/seating/chair/an-upholstered-armless-side-chair-with-a-vo4o7b/) |
-| Fluted Wood Pedestal Dining Table | FurniMesh | FurniMesh | To be verified | [View model](https://furnimesh.com/library/tables/dining-table/a-round-dining-table-with-a-thick-8opjv9/) |
-| Straight Upholstered Sofa | To be verified | To be verified | To be verified | Source link pending |
-| Contemporary Textured Jute Area Rug, Tan | Amazon.com (Amazon Berkeley Objects) | CodePawl | CC BY 4.0 | [View model](https://2dto3d.app/free-3d-models/rugs) |
-| Live Edge Wood Side Table | FurniMesh | FurniMesh | To be verified | [View model](https://furnimesh.com/library/tables/side-table/a-small-side-table-featuring-a-thick-muh02n/) |
-| Cylindrical Up-and-Down Wall Lamp | To be verified | Innerscene | To be verified | [View model](https://www.innerscene.com/v/1d0pMl8in3vxFFb9j4gaKj) |
+## 3. Textures
 
-### 2.1. Model Organization
+The following PBR textures were obtained from Poly Haven.
 
-The downloaded models are stored in the `public/models/` directory.
+| Texture | Author | Application | Source |
+|---|---|---|---|
+| Rock Wall 08 | Amal Kumar | Stone fireplace and chimney | [Poly Haven](https://polyhaven.com/a/rock_wall_08) |
+| Wood Floor | Dimitrios Savva | Floor and ceiling | [Poly Haven](https://polyhaven.com/a/wood_floor) |
+| Fine Grained Wood | Rob Tuytel | Wooden beams, mantel and shelves | [Poly Haven](https://polyhaven.com/a/fine_grained_wood) |
+| Plastered Wall 03 | Rob Tuytel | Interior walls | [Poly Haven](https://polyhaven.com/a/plastered_wall_03) |
 
-| File | Purpose |
+The textures include diffuse, normal and roughness maps.
+
+Poly Haven license:
+https://polyhaven.com/license
+
+## 4. Decorative Images
+
+| Image | Photographer | Source |
+|---|---|---|
+| Green Pine Trees Near Snow-Covered Mountain | Miłosz Klinowski | [Unsplash](https://unsplash.com/photos/green-pine-trees-near-snow-covered-mountain-during-daytime-M-JGtQ3OMCA) |
+| A Mountain with Clouds Around It | Daniele Vian | [Unsplash](https://unsplash.com/photos/a-mountain-with-clouds-around-it-u6wyxuXf2fg) |
+
+The photographs are applied as textures to custom picture frames.
+
+Unsplash license:
+https://unsplash.com/license
+
+## 5. Model Transformations
+
+The imported models were scaled, positioned, rotated and
+customized to fit the environment.
+
+The dining area contains one round dining table and four chairs.
+
+The dining chair model is loaded once and cloned four times.
+Each chair is scaled proportionally, positioned around the
+table using trigonometric calculations and rotated to face
+the center of the table.
+
+The remaining furniture and decorative models are transformed
+and positioned according to the architectural dimensions
+of the room.
+
+Material colors, roughness, metalness and other properties
+are customized to maintain a consistent interior aesthetic.
+
+
+## 6. Project Implementation
+
+For this assignment, I wanted to create a cozy winter chalet
+with a Christmas atmosphere, combining the concepts we learned
+during our laboratory exercises with my own interior design ideas.
+
+I started by setting up the scene, perspective camera, renderer
+and OrbitControls, following the same approach we used during
+our labs. I then created the basic structure of the room,
+including the floor, walls, ceiling and windows, using
+Three.js geometries.
+
+After creating the room, I searched for ready-made 3D models
+that matched the style of the environment. Since the downloaded
+models had different original dimensions and orientations,
+I had to adjust their scale, position and rotation to make
+them fit naturally into the room.
+
+I also applied hierarchical modeling, similar to what we
+practiced in the solar system and robotic arm exercises.
+Related objects were placed into groups so that their
+positions and rotations could be controlled together.
+
+Lighting was an important part of the project because I
+wanted to achieve a warm and cozy atmosphere. I experimented
+with different types of lights, colors, intensities, shadows
+and material properties, applying the concepts from our
+lighting and shading exercises.
+
+To make the environment feel more realistic, I added wooden
+and stone textures, transparent glass, glowing Christmas
+lights, animated fireplace flames, flickering candles
+and falling snow.
+
+As the scene became larger, I used reusable functions to
+reduce code repetition and organized the implementation
+into four JavaScript files:
+
+- `main.js` — main environment, model placement, lighting
+  and rendering.
+- `helpers.js` — reusable geometry, material and model
+  transformation functions.
+- `decorations.js` — procedural decorations.
+- `snowfall.js` — snowfall creation and animation.
+
+This allowed me to keep the main file focused on the
+environment and its implementation, following the general
+structure used during our laboratory exercises.
+
+Throughout the development process, I experimented with
+different arrangements, proportions, materials and lighting
+settings until the individual elements formed a visually
+consistent environment.
+
+
+## 7. AI-Assisted Modeling and Development
+
+Artificial intelligence (ChatGPT) was used as a supporting
+tool during the development of the project.
+
+Some decorative and architectural elements were difficult
+to find as ready-made 3D models that matched the desired
+dimensions, proportions, materials and overall aesthetic
+of the environment.
+
+Therefore, these elements were modeled programmatically in Three.js with the assistance of AI-generated code, which was adapted and integrated into the environment:
+
+- Stone fireplace, chimney and wooden mantel
+- Christmas presents and decorative ribbons
+- Christmas wreath and evergreen foliage
+- Decorative candles and lanterns
+- Floating wooden shelves
+- Standing decorative books
+- Trailing green plant
+- Firewood rack and stacked wooden logs
+- Architectural elements and window frames
+- Animated snowfall particle system
+
+These elements were created programmatically rather than
+downloaded as external GLB models. Their dimensions,
+materials, colors and positions were adjusted to match
+the overall visual style of the environment.
+
+All externally sourced 3D models, textures and photographs
+are separately credited in the corresponding sections of
+this document.
+
+## 8. Assignment Requirements
+
+| Requirement | Implementation |
 |---|---|
-| `fire.glb` | Animated fireplace flames |
-| `christmas_tree.glb` | Decorated Christmas tree |
-| `dining_table.glb` | Round dining table |
-| `dining_chair.glb` | Dining chair cloned four times |
-| `sofa.glb` | Living room sofa |
-| `carpet.glb` | Textured living room carpet |
-| `coffee_table.glb` | Wooden block coffee table |
-| `wall_lamp.glb` | Wall lamp cloned twice |
-
-## 3. Textures and Images
-
-### 3.1. Surface Textures
-
-The external surface textures were obtained from Poly Haven and are distributed under the CC0 license.
-
-| Texture | Author | License | Application | Link |
-|---|---|---|---|---|
-| Rock Wall 08 | Amal Kumar | CC0 | Fireplace, hearth, firebox and chimney | [View texture](https://polyhaven.com/a/rock_wall_08) |
-| Wood Floor | Dimitrios Savva | CC0 | Wooden floor and ceiling | [View texture](https://polyhaven.com/a/wood_floor) |
-| Fine Grained Wood | Rob Tuytel | CC0 | Wooden beams, mantel and fireplace logs | [View texture](https://polyhaven.com/a/fine_grained_wood) |
-| Plastered Wall 03 | To be verified | CC0 | Interior walls | [View texture](https://polyhaven.com/a/plastered_wall_03) |
-
-### 3.2. Decorative Images
-
-The mountain photographs are applied as textures to custom framed pictures.
-
-| Image | Author | Source | License | Link |
-|---|---|---|---|---|
-| Mountain Landscape | Slava Taukachou | Unsplash | Unsplash License | [View image](https://unsplash.com/photos/a-black-and-white-photo-of-trees-and-a-mountain-sgfQWjvGHHo) |
-| Misty Mountain Forest | Ulad Sipaila | Unsplash | Unsplash License | [View image](https://unsplash.com/photos/misty-evergreen-forest-with-jagged-mountain-peaks-in-background-a62mVbQgD6w) |
-
-### 3.3. Texture Maps
-
-The surface textures are applied using Physically Based Rendering (PBR) with Three.js MeshStandardMaterial.
-
-- **Diffuse map:** Defines the surface color and appearance.
-- **Normal map:** Adds surface details without increasing geometry complexity.
-- **Roughness map:** Controls surface roughness and reflectivity.
-
-### 3.4. Texture Organization
-
-The texture files are organized into the following directories:
-
-- `public/textures/fireplace_stone/`
-- `public/textures/wooden_floor/`
-- `public/textures/wooden_beams/`
-- `public/textures/plastered_wall/`
-- `public/textures/wall_art/`
-
-The surface texture directories contain diffuse, normal and roughness maps. The wall art directory contains two decorative photographs.
-
-## 4. Original Geometry
-
-The architectural structure and several decorative elements were created directly in Three.js.
-
-| Element | Geometry / Technique |
-|---|---|
-| Wooden floor | BoxGeometry |
-| Back wall | BoxGeometry |
-| Left wall | Shape and ExtrudeGeometry |
-| Panoramic window glass | PlaneGeometry and ShapeGeometry |
-| Metal window frames | BoxGeometry |
-| Sloped wooden ceiling | BoxGeometry with rotation |
-| Exposed wooden beams | BoxGeometry with rotation |
-| Fireplace hearth and pillars | BoxGeometry with adjusted UV coordinates |
-| Fireplace firebox | BoxGeometry |
-| Fireplace chimney | BoxGeometry with modified vertices |
-| Wooden mantel | BoxGeometry |
-| Fireplace logs | CylinderGeometry |
-| Christmas tree lights | SphereGeometry with emissive materials |
-| Picture frames | BoxGeometry |
-| Decorative photographs | PlaneGeometry with image textures |
-
-The room dimensions are 14 × 10.5 units, with a wall height of 5 units and a roof rise of 2.5 units.
-
-Architectural dimensions, positions and roof angles are calculated using mathematical expressions to maintain consistent proportions throughout the environment.
-
-## 5. Implementation and Model Modifications
-
-The imported models were scaled, positioned, rotated and customized to fit the environment. Bounding boxes were used to calculate model dimensions and achieve accurate placement.
-
-### 5.1. Fireplace
-
-- Created a custom rectangular fireplace using BoxGeometry.
-- Constructed a stone hearth, two pillars and a firebox.
-- Created a chimney extending towards the sloped ceiling.
-- Modified the chimney vertices to follow the ceiling angle.
-- Adjusted UV coordinates to prevent texture stretching.
-- Applied PBR stone textures to the fireplace structure.
-- Created a wooden mantel above the fireplace opening.
-- Created three wooden logs using CylinderGeometry.
-
-### 5.2. Animated Fire
-
-- Imported an external animated fire model using GLTFLoader.
-- Extracted the flame meshes from the original model.
-- Removed unnecessary geometry from the imported model.
-- Replaced the original flame material with MeshBasicMaterial.
-- Applied additive blending and transparency to the flames.
-- Adjusted the flame width, height, depth and position.
-- Preserved the embedded animation using AnimationMixer.
-- Animated the fireplace point light using sine functions.
-
-### 5.3. Christmas Tree
-
-- Proportionally scaled the tree to fit the room.
-- Rotated and positioned the tree near the panoramic windows.
-- Created small golden light bulbs using SphereGeometry.
-- Distributed the lights around the tree using trigonometric calculations.
-- Applied emissive materials to create glowing bulbs.
-- Added warm point lights to illuminate nearby branches.
-
-### 5.4. Dining Table and Chairs
-
-- Scaled and positioned the dining table near the panoramic windows.
-- Preserved the original wooden table texture.
-- Loaded the dining chair model once and cloned it four times.
-- Proportionally scaled the chairs to fit the dining table.
-- Calculated chair positions using sine and cosine functions.
-- Rotated each chair to face the center of the table.
-- Adjusted the chair materials to achieve a warm taupe appearance.
-
-### 5.5. Sofa
-
-- Proportionally scaled the sofa to fit the living area.
-- Rotated the sofa by 90 degrees to face the interior.
-- Positioned the sofa along the left wall.
-- Adjusted the material color while preserving the original fabric textures.
-- Aligned the sofa with the wall lamps and framed photographs.
-- Used a shared positioning variable to maintain consistent alignment.
-
-### 5.6. Carpet
-
-- Imported a lightweight jute carpet model using GLTFLoader.
-- Enabled MeshoptDecoder to support compressed GLB models.
-- Adjusted the carpet width, length and thickness independently.
-- Modified the material color to achieve a neutral beige appearance.
-- Preserved the original woven texture.
-- Adjusted material roughness, metalness and ambient occlusion intensity.
-- Positioned the carpet underneath the living area.
-
-### 5.7. Coffee Tables
-
-- Imported a natural live-edge wooden table using GLTFLoader.
-- Cloned the original model to create two coffee tables.
-- Adjusted the width, height and depth of each table independently.
-- Applied different rotations to create a natural arrangement.
-- Positioned the tables at different heights with partial overlap.
-- Preserved the original wood textures.
-- Adjusted material roughness and metalness.
-
-### 5.8. Wall Lamps
-
-- Imported a cylindrical wall lamp using GLTFLoader.
-- Proportionally scaled and rotated the model.
-- Cloned the model to create two identical wall lamps.
-- Adjusted the material roughness and metalness.
-- Positioned the lamps symmetrically above the sofa.
-- Added upward and downward spotlights to create warm wall lighting.
-
-### 5.9. Wall Art
-
-- Used two mountain photographs as image textures.
-- Created wooden picture frames using BoxGeometry.
-- Applied the photographs to PlaneGeometry surfaces.
-- Combined the photographs and frames using Three.js Group.
-- Rotated and positioned the pictures against the left wall.
-- Aligned both pictures between the wall lamps.
-
-## 6. Materials and Texture Mapping
-
-The interior materials combine natural wood, stone, plaster, metal and neutral fabric surfaces.
-
-The following techniques are used:
-
-- Physically based materials using MeshStandardMaterial.
-- Diffuse, normal and roughness texture maps.
-- Independent texture repetition for different surfaces.
-- Texture rotation for the wooden floor and ceiling.
-- RepeatWrapping for texture tiling.
-- Anisotropic filtering for improved texture quality.
-- Custom UV coordinates for the walls and fireplace.
-- Material color adjustments for imported models.
-- Transparent materials for panoramic window glass.
-- Emissive materials for Christmas tree lights.
-- Additive blending for animated flames.
-- Image textures for decorative photographs.
-
-## 7. Lighting and Post-Processing
-
-The lighting combines warm interior illumination with cooler directional lighting to create a cozy winter atmosphere.
-
-### 7.1. Lighting
-
-- **AmbientLight:** Provides soft illumination throughout the interior.
-- **DirectionalLight:** Simulates moonlight and provides additional soft lighting.
-- **PointLight:** Illuminates the fireplace, living area, dining area and Christmas tree.
-- **SpotLight:** Creates upward and downward lighting around the wall lamps.
-- **Emissive materials:** Create glowing Christmas tree light bulbs.
-- **Animated light intensity:** Simulates the natural flickering of the fireplace.
-
-### 7.2. Post-Processing
-
-- **EffectComposer:** Manages the post-processing pipeline.
-- **RenderPass:** Renders the original 3D scene.
-- **UnrealBloomPass:** Creates a soft glow around illuminated elements.
-- **OutputPass:** Produces the final rendered image.
-- **ACES Filmic Tone Mapping:** Balances bright highlights and darker surfaces.
-- **sRGB Color Space:** Ensures appropriate color representation.
-
-## 8. Camera and Interaction
-
-- A PerspectiveCamera is used to display the 3D environment.
-- OrbitControls allow the user to rotate, zoom and explore the room.
-- Camera damping provides smoother movement.
-- The exterior face of the left wall is removed to improve visibility.
-- The front half of the roof is left open to provide a clear view of the interior.
-- The camera, renderer and post-processing pipeline adjust when the browser window is resized.
-
-## 9. Performance and Code Organization
-
-Several techniques are used to improve performance and maintain readable code:
-
-- Reusable functions for model loading, texture loading and mesh creation.
-- Bounding box calculations for consistent model scaling and positioning.
-- Shared geometries and materials for repeated decorative elements.
-- Cloning repeated models instead of loading them multiple times.
-- MeshoptDecoder for compressed model loading.
-- Removal of unnecessary meshes from the animated fire model.
-- Use of a lightweight carpet model.
-- Limited use of point lights.
-- Centralized room dimensions and furniture positions.
-- Organized code sections and meaningful comments.
-
-## 10. Technologies Used
-
-- Three.js
-- JavaScript
-- WebGL
-- Vite
-- GLTFLoader
-- MeshoptDecoder
-- OrbitControls
-- AnimationMixer
-- EffectComposer
-- UnrealBloomPass
-- Physically Based Rendering (PBR)
-
-## 11. Asset Attribution and Licensing
-
-External assets are listed with their respective creators, platforms and source links where available.
-
-Poly Haven textures are distributed under the CC0 license. Creative Commons Attribution models are credited to their original creators, with modifications documented in this file.
-
-The architectural structure, custom geometry, scene composition, model transformations, material adjustments, lighting configuration and animation implementation were developed as part of this Computer Graphics assignment.
-
-Assets with unspecified or unverified licenses require further verification before public distribution of the project.
-
-### Carpet
-
-- Expanded the carpet to cover a larger portion of the living area.
-- Centered the carpet relative to the sofa.
-
-### Wall Art
-
-- Increased the dimensions of both framed photographs.
-- Adjusted their spacing and vertical placement.
-
-### Materials and Texture Mapping
-
-- Adjusted the floor texture rotation and repetition to create horizontal wooden planks.
-- Maintained independent texture orientations for the floor and ceiling.
-
-- Adjusted the carpet dimensions to prevent overlap with the fireplace.
-- Raised the wall lamps and their associated spotlights.
-- Raised both framed photographs to improve their alignment above the sofa.
-
-https://www.innerscene.com/v/5Wyi44oNqa4lg1BS2psdIZ
-https://furnimesh.com/library/lighting/floor-lamp/a-black-arc-floor-lamp-with-a-ujboev/?utm_source=chatgpt.com
-https://www.innerscene.com/v/6HUcU8UquDed8b27aL3syV
+| Three.js environment | Interactive 3D winter chalet |
+| Ready-made external models | 14 imported GLB assets |
+| At least one table | One dining table and two coffee tables |
+| At least four chairs | Four dining chairs |
+| Chair scaling | Proportional scaling |
+| Chair positioning | Calculated positions around the table |
+| Chair rotation | Chairs oriented towards the table |
+| Aesthetic design | Coordinated materials, warm lighting and Christmas decorations |
+| Model source attribution | External assets documented above |
+
+
+## 9. Asset Attribution
+
+All external models, textures and photographs are credited
+to their respective creators and providers.
+
+The imported assets have been transformed and, where
+appropriate, their materials have been modified to fit
+the visual style of the environment.
+
+All external assets are subject to their respective
+original licenses and platform terms.
+
+Relevant license references:
+
+- Creative Commons Attribution 4.0:
+  https://creativecommons.org/licenses/by/4.0/
+- CC0 1.0 Universal:
+  https://creativecommons.org/publicdomain/zero/1.0/
+- Poly Haven License:
+  https://polyhaven.com/license
+- Unsplash License:
+  https://unsplash.com/license
+
+The custom architecture, procedural decorations, scene
+composition, transformations, lighting, animation and
+interactive camera implementation were developed as part
+of this Computer Graphics assignment, with AI assistance
+as described in Section 7.

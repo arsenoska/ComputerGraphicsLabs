@@ -1,26 +1,34 @@
 import * as THREE from 'three';
+import { createHelpers } from './helpers.js';
+import { createDecorations } from './decorations.js';
+import { createSnowfall } from './snowfall.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
 
 // ============================================================
 // 01. SCENE, CAMERA AND RENDERER
 // ============================================================
 
+// The scene contains all objects, lights and groups in the cabin.
 const scene = new THREE.Scene();
+// Objects that disappear when viewing the cabin from the left.
+const leftWallGroup = new THREE.Group();
+scene.add(leftWallGroup);
+
 scene.background = new THREE.Color('#27292d');
 
+// Perspective projection makes distant objects appear smaller.
 const camera = new THREE.PerspectiveCamera(
     60, window.innerWidth / window.innerHeight, 0.1, 100
 );
 
 camera.position.set(0, 2.7, 11.5);
 
+// The renderer draws the scene from the camera viewpoint.
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 
 renderer.setSize(window.innerWidth, window.innerHeight);
@@ -47,6 +55,7 @@ const bloomPass = new UnrealBloomPass(
 composer.addPass(bloomPass);
 composer.addPass(new OutputPass());
 
+// OrbitControls lets the user rotate, zoom and pan around the cabin.
 const controls = new OrbitControls(camera, renderer.domElement);
 
 controls.enableDamping = true;
@@ -146,179 +155,36 @@ const picturePositions = [
 // 03. LOADERS AND REUSABLE HELPERS
 // ============================================================
 
-const loader = new GLTFLoader();
-const textureLoader = new THREE.TextureLoader();
-
-loader.setMeshoptDecoder(MeshoptDecoder);
+const helpers = createHelpers(scene, renderer);
+const {
+    textureLoader,
+    loadModel,
+    createMesh,
+    createBox,
+    createCylinder,
+    getBounds,
+    scaleToHeight,
+    scaleToSize,
+    placeModel,
+    modifyMaterials,
+    adjustBoxUV,
+    randomBetween,
+    solidMaterial,
+    createPointLight,
+    addDownlight,
+    loadTextures,
+    createMaterial
+} = helpers;
 
 const timer = new THREE.Timer();
 timer.connect(document);
 
 let fireMixer = null;
 
-const animatedCandles = [];
-
-// Transparent objects should not cast solid shadows.
-function enableMeshShadows(mesh) {
-    if (!mesh.isMesh) return;
-
-    const materials = Array.isArray(mesh.material)
-        ? mesh.material
-        : [mesh.material];
-
-    const opaque = materials.every(
-        material => material && !material.transparent
-    );
-
-    mesh.castShadow = opaque;
-    mesh.receiveShadow = opaque;
-}
-
-function loadModel(name, onLoad) {
-    loader.load(
-        `/models/${name}.glb`,
-        gltf => {
-            gltf.scene.traverse(enableMeshShadows);
-            onLoad(gltf);
-        },
-        undefined,
-        error => console.error(`Error loading ${name}:`, error)
-    );
-}
-
-// Geometry helpers accept an optional parent for grouped objects.
-function createMesh(
-    geometry, material, x = 0, y = 0, z = 0, parent = scene
-) {
-    const mesh = new THREE.Mesh(geometry, material);
-
-    mesh.position.set(x, y, z);
-    enableMeshShadows(mesh);
-    parent.add(mesh);
-
-    return mesh;
-}
-
-function createBox(
-    width, height, depth, material,
-    x = 0, y = 0, z = 0, parent = scene
-) {
-    return createMesh(
-        new THREE.BoxGeometry(width, height, depth),
-        material, x, y, z, parent
-    );
-}
-
-function createCylinder(
-    radiusTop, radiusBottom, height, material,
-    x, y, z, parent = scene, segments = 24
-) {
-    return createMesh(
-        new THREE.CylinderGeometry(
-            radiusTop, radiusBottom, height, segments
-        ),
-        material, x, y, z, parent
-    );
-}
-
-function getBounds(object) {
-    object.updateWorldMatrix(true, true);
-
-    const box = new THREE.Box3().setFromObject(object);
-
-    return {
-        box,
-        size: box.getSize(new THREE.Vector3()),
-        center: box.getCenter(new THREE.Vector3())
-    };
-}
-
-function scaleToHeight(model, height) {
-    const { size } = getBounds(model);
-
-    if (size.y > 0) {
-        model.scale.multiplyScalar(height / size.y);
-    }
-}
-
-function scaleToSize(model, width, height, depth) {
-    const { size } = getBounds(model);
-
-    model.scale.multiply(new THREE.Vector3(
-        width / size.x,
-        height / size.y,
-        depth / size.z
-    ));
-}
-
-// Align the model's base with y and center it horizontally.
-function placeModel(model, x, y, z) {
-    const { box, center } = getBounds(model);
-
-    model.position.x += x - center.x;
-    model.position.y += y - box.min.y;
-    model.position.z += z - center.z;
-
-    model.updateWorldMatrix(true, true);
-}
-
-// Clone materials to avoid modifying other model instances.
-function modifyMaterials(model, callback) {
-    model.traverse(child => {
-        if (!child.isMesh || !child.material) return;
-
-        const modify = material => {
-            const copy = material.clone();
-            callback(copy);
-            return copy;
-        };
-
-        child.material = Array.isArray(child.material)
-            ? child.material.map(modify)
-            : modify(child.material);
-    });
-}
-
-function adjustBoxUV(
-    geometry, width, height, depth, textureSize = 2.5
-) {
-    const uv = geometry.attributes.uv;
-
-    const faceSizes = [
-        [depth, height], [depth, height],
-        [width, depth], [width, depth],
-        [width, height], [width, height]
-    ];
-
-    faceSizes.forEach(([w, h], face) => {
-        for (let i = 0; i < 4; i++) {
-            const index = face * 4 + i;
-
-            uv.setXY(
-                index,
-                uv.getX(index) * w / textureSize,
-                uv.getY(index) * h / textureSize
-            );
-        }
-    });
-
-    uv.needsUpdate = true;
-}
-
 function ceilingUnderside(z) {
     return roofHeight
         - Math.abs(z) * roofRise / halfDepth
         - 0.1 / Math.cos(roofAngle);
-}
-
-function randomBetween(min, max) {
-    return min + Math.random() * (max - min);
-}
-
-function solidMaterial(color, roughness = 0.85, metalness = 0) {
-    return new THREE.MeshStandardMaterial({
-        color, roughness, metalness
-    });
 }
 
 
@@ -352,35 +218,6 @@ scene.add(
     softFillLight.target
 );
 
-function createPointLight(
-    color, intensity, distance, x, y, z, parent = scene
-) {
-    const light = new THREE.PointLight(
-        color, intensity, distance, 2
-    );
-
-    light.position.set(x, y, z);
-    parent.add(light);
-
-    return light;
-}
-
-function addDownlight(
-    x, y, z, targetX, targetY, targetZ, intensity, angle
-) {
-    const light = new THREE.SpotLight(
-        '#ffd6a0', intensity, 15, angle, 0.85, 2
-    );
-
-    light.position.set(x, y, z);
-    light.target.position.set(targetX, targetY, targetZ);
-    light.castShadow = false;
-
-    scene.add(light, light.target);
-
-    return light;
-}
-
 const fireplaceLight = createPointLight(
     '#ff993d', 10, 7,
     0, 1.5, fireplaceBackZ + 1.5
@@ -390,28 +227,6 @@ const fireplaceLight = createPointLight(
 // ============================================================
 // 05. TEXTURES AND MATERIALS
 // ============================================================
-
-function loadTextures(folder, prefix, repeatX, repeatY) {
-    const path = `/textures/${folder}/${prefix}`;
-
-    const diffuse = textureLoader.load(`${path}_diff.jpg`);
-    const normal = textureLoader.load(`${path}_nor_gl.jpg`);
-    const roughness = textureLoader.load(`${path}_rough.jpg`);
-
-    diffuse.colorSpace = THREE.SRGBColorSpace;
-
-    [diffuse, normal, roughness].forEach(texture => {
-        texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-        texture.repeat.set(repeatX, repeatY);
-        texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
-    });
-
-    return {
-        map: diffuse,
-        normalMap: normal,
-        roughnessMap: roughness
-    };
-}
 
 const floorTextures = loadTextures('wooden_floor', 'wood', 6, 3);
 const ceilingTextures = loadTextures('wooden_floor', 'wood', 2.5, 5);
@@ -423,18 +238,6 @@ Object.values(ceilingTextures).forEach(texture => {
     texture.center.set(0.5, 0.5);
     texture.rotation = Math.PI / 2;
 });
-
-function createMaterial(
-    textures, color, roughness, normalStrength, brightness = 1
-) {
-    return new THREE.MeshStandardMaterial({
-        ...textures,
-        color: new THREE.Color(color).multiplyScalar(brightness),
-        normalScale: new THREE.Vector2(normalStrength, normalStrength),
-        roughness,
-        metalness: 0
-    });
-}
 
 const floorMaterial = createMaterial(
     floorTextures, '#a8a8a8', 0.85, 0.45, 1.4
@@ -557,6 +360,7 @@ const leftWall = createMesh(
 );
 
 leftWall.rotation.y = Math.PI / 2;
+leftWallGroup.add(leftWall);
 
 
 // Right panoramic windows
@@ -992,15 +796,20 @@ loadModel('dining_table', gltf => {
             material.metalness = 0;
         });
 
+        // Scale the original chair proportionally before cloning it.
         scaleToHeight(chairModel, 1.75);
 
         const chairDistance = Math.max(size.x, size.z) / 2 + 0.15;
 
         for (let i = 0; i < 4; i++) {
             const chair = chairModel.clone(true);
+            // Four equally spaced angles, starting at 45 degrees.
             const angle = i * Math.PI / 2 + Math.PI / 4;
 
+            // Rotate the chair to face the table center.
             chair.rotation.y = -angle - Math.PI / 2;
+
+            // Sine and cosine calculate its position on the circle.
 
             placeModel(
                 chair,
@@ -1225,7 +1034,7 @@ loadModel('wall_lamp', gltf => {
         const lamp = model.clone(true);
 
         placeModel(lamp, lampX, wallLampY, z);
-        scene.add(lamp);
+        leftWallGroup.add(lamp);
 
         // Each sconce illuminates the wall above and below.
         for (const direction of [-1, 1]) {
@@ -1294,7 +1103,7 @@ function createWallPicture(imagePath, z) {
     group.rotation.y = Math.PI / 2;
     group.position.set(leftWallSurfaceX + 0.035, 3.45, z);
 
-    scene.add(group);
+    leftWallGroup.add(group);
 }
 
 picturePositions.forEach((z, i) => {
@@ -1571,125 +1380,187 @@ createSlatPanel(
 
 
 // ============================================================
-// 13. CHRISTMAS DECORATION MATERIALS
+// 13. DECORATION HELPERS, SHELVES AND FIREWOOD
 // ============================================================
 
-const decorMetal = solidMaterial('#201e1c', 0.65, 0.4);
+const {
 
-const barkMaterial = solidMaterial('#493326', 1);
-const woodEndMaterial = solidMaterial('#b58c60', 0.95);
-const woodRingMaterial = solidMaterial('#896342', 0.95);
+    createFirewoodRack,
 
-const candleMaterial = solidMaterial('#e8d8bd', 0.8);
-const ribbonMaterial = solidMaterial('#b49a68', 0.5, 0.25);
+    createCandle,
 
-const foliageMaterials = [
-    solidMaterial('#263c29'),
-    solidMaterial('#344a30'),
-    solidMaterial('#435539')
-];
+    createLantern,
 
-const candleFlameMaterial = new THREE.MeshBasicMaterial({
-    color: new THREE.Color('#ffb65c').multiplyScalar(2.5)
-});
+    createChristmasGarland,
 
-const flameCoreMaterial = new THREE.MeshBasicMaterial({
-    color: new THREE.Color('#fff0bd').multiplyScalar(2)
-});
+    createPresent,
 
+    createTrailingPlant,
+
+    updateCandles
+
+} = createDecorations(scene, helpers, createFairyLight, mantelY, mantelZ);
 
 // ============================================================
-// 14. FIREWOOD RACK AND STACKED LOGS
+// FLOATING WALNUT SHELVES AND DECORATIONS
 // ============================================================
 
-function createFirewoodRack(x, z) {
-    const group = new THREE.Group();
-
+{
     const width = 3.4;
-    const height = 1.45;
-    const depth = 0.65;
-    const thickness = 0.045;
+    const depth = 0.48;
+    const thickness = 0.19;
 
-    // Open rectangular metal frame.
-    for (const sx of [-1, 1]) {
-        for (const sz of [-1, 1]) {
-            createBox(
-                thickness, height, thickness,
-                decorMetal,
-                sx * width / 2,
-                height / 2,
-                sz * depth / 2,
-                group
-            );
-        }
+    const x = (leftWallSurfaceX - fireplaceWidth / 2) / 2;
+    const z = backWallSurfaceZ + 0.075 + depth / 2;
 
-        for (const y of [0.08, height]) {
-            createBox(
-                thickness, thickness, depth,
-                decorMetal,
-                sx * width / 2, y, 0, group
-            );
+    const lowerY = 2.15;
+    const upperY = 3.35;
 
-            createBox(
-                width, thickness, thickness,
-                decorMetal,
-                0, y, sx * depth / 2, group
-            );
-        }
-    }
-
-    createBox(
-        width, 0.08, depth,
-        decorMetal, 0, 0.12, 0, group
+    const shelfMaterial = createMaterial(
+        beamTextures, '#503422', 0.88, 0.25
     );
 
-    // Staggered rows of logs with visible cut ends.
-    for (let row = 0; row < 5; row++) {
-        const count = row % 2 === 0 ? 13 : 12;
+    const ledMaterial = new THREE.MeshStandardMaterial({
+        color: '#ffcf91',
+        emissive: '#ffbd75',
+        emissiveIntensity: 1.5,
+        roughness: 0.5
+    });
 
-        for (let i = 0; i < count; i++) {
-            const radius = randomBetween(0.105, 0.118);
-            const length = randomBetween(0.52, 0.60);
+    // Walnut shelves with concealed warm lighting.
+    for (const y of [lowerY, upperY]) {
+        createBox(
+            width, thickness, depth,
+            shelfMaterial, x, y, z
+        );
 
-            const logX = (i - (count - 1) / 2) * 0.245;
-            const logY = 0.28 + row * 0.225;
-            const logZ = randomBetween(-0.02, 0.02);
+        createBox(
+            width - 0.16, 0.015, 0.035,
+            ledMaterial,
+            x, y - thickness / 2, z - 0.12
+        );
 
-            const log = createMesh(
-                new THREE.CylinderGeometry(
-                    radius, radius * 0.95, length, 10
-                ),
-                [
-                    barkMaterial,
-                    woodEndMaterial,
-                    woodEndMaterial
-                ],
-                logX, logY, logZ, group
+        for (const offset of [-1, 0, 1]) {
+            const light = new THREE.SpotLight(
+                '#ffd09a', 1.8, 2,
+                Math.PI / 3, 0.9, 2
             );
 
-            log.rotation.x = Math.PI / 2;
+            light.position.set(
+                x + offset,
+                y - thickness / 2 - 0.025,
+                z + 0.02
+            );
 
-            // Growth rings give the cut surfaces additional detail.
-            for (const ratio of [0.35, 0.60, 0.83]) {
-                const ring = createMesh(
-                    new THREE.TorusGeometry(
-                        radius * ratio, 0.003, 4, 20
-                    ),
-                    woodRingMaterial,
-                    logX, logY,
-                    logZ + length / 2 + 0.002,
-                    group
-                );
+            light.target.position.set(
+                x + offset,
+                y - 0.85,
+                backWallSurfaceZ + 0.08
+            );
 
-                ring.castShadow = false;
-            }
+            scene.add(light, light.target);
         }
     }
 
-    group.position.set(x, 0, z);
-    scene.add(group);
+    // --------------------------------------------------------
+    // Standing books on the upper shelf
+    // --------------------------------------------------------
 
-    return group;
+    const bookColors = [
+        '#b5a18a',
+        '#776352',
+        '#c5b9a5',
+        '#8b806d',
+        '#52473c'
+    ];
+
+    const bookHeights = [
+        0.63, 0.72, 0.55, 0.67, 0.60
+    ];
+
+    const pageMaterial = solidMaterial('#c7bba6', 1);
+
+    bookColors.forEach((color, i) => {
+        const book = new THREE.Group();
+
+        const bookWidth = 0.14;
+        const bookHeight = bookHeights[i];
+        const bookDepth = 0.34;
+
+        const coverMaterial = solidMaterial(color, 0.95);
+
+        // Book covers.
+        for (const side of [-1, 1]) {
+            createBox(
+                0.014, bookHeight, bookDepth,
+                coverMaterial,
+                side * bookWidth / 2,
+                bookHeight / 2, 0, book
+            );
+        }
+
+        // Paper pages.
+        createBox(
+            bookWidth - 0.015,
+            bookHeight - 0.025,
+            bookDepth - 0.025,
+            pageMaterial,
+            0, bookHeight / 2, -0.008, book
+        );
+
+        // Visible book spine.
+        createBox(
+            bookWidth + 0.014,
+            bookHeight, 0.025,
+            coverMaterial,
+            0, bookHeight / 2,
+            bookDepth / 2, book
+        );
+
+        book.position.set(
+            x + 0.65 + i * 0.16,
+            upperY + thickness / 2,
+            z
+        );
+
+        scene.add(book);
+    });
+
+    // --------------------------------------------------------
+    // Reindeer figurine on the lower shelf
+    // --------------------------------------------------------
+
+    loadModel('reindeer', gltf => {
+        const reindeer = gltf.scene;
+
+        scaleToHeight(reindeer, 0.72);
+        reindeer.rotation.y = Math.PI;
+
+        reindeer.traverse(child => {
+            if (!child.isMesh) return;
+
+            child.material = new THREE.MeshStandardMaterial({
+                color: '#ac977e',
+                roughness: 0.75,
+                metalness: 0.25
+            });
+        });
+
+        placeModel(
+            reindeer,
+            x + 0.85,
+            lowerY + thickness / 2,
+            z
+        );
+
+        scene.add(reindeer);
+    });
+
+    // --------------------------------------------------------
+    // Trailing plant on the upper shelf
+    // --------------------------------------------------------
+
+    createTrailingPlant(x - 1.05, upperY + thickness / 2, z);
 }
 
 // Low rack on the left side of the fireplace.
@@ -1700,439 +1571,82 @@ const firewoodRack = createFirewoodRack(
 
 
 // ============================================================
-// 15. DECORATIVE CANDLES
+// 14. MANTEL LANTERN
 // ============================================================
-
-function createCandle(
-    x, y, z, height, radius,
-    intensity = 0.15, parent = scene
-) {
-    const group = new THREE.Group();
-
-    group.position.set(x, y, z);
-    parent.add(group);
-
-    // Ivory wax body and slightly recessed top.
-    createCylinder(
-        radius, radius, height,
-        candleMaterial,
-        0, height / 2, 0, group, 32
-    );
-
-    createCylinder(
-        radius * 0.82,
-        radius * 0.82,
-        0.008,
-        candleMaterial,
-        0, height + 0.001, 0, group
-    );
-
-    createCylinder(
-        0.004, 0.004, 0.025,
-        decorMetal,
-        0, height + 0.012, 0, group, 8
-    );
-
-    const flame = createMesh(
-        new THREE.SphereGeometry(0.025, 10, 12),
-        candleFlameMaterial,
-        0, height + 0.055, 0, group
-    );
-
-    flame.scale.set(0.65, 1.65, 0.65);
-    flame.castShadow = false;
-    flame.receiveShadow = false;
-
-    const core = createMesh(
-        new THREE.SphereGeometry(0.014, 8, 10),
-        flameCoreMaterial,
-        0, height + 0.043, 0, group
-    );
-
-    core.scale.set(0.6, 1.3, 0.6);
-    core.castShadow = false;
-    core.receiveShadow = false;
-
-    const light = createPointLight(
-        '#ffb568', intensity, 1.5,
-        0, height + 0.065, 0, group
-    );
-
-    // Store references for inexpensive flame animation.
-    animatedCandles.push({
-        flame,
-        core,
-        light,
-        intensity,
-        phase: Math.random() * Math.PI * 2
-    });
-
-    return group;
-}
-
-
-// ============================================================
-// 16. BLACK METAL DECORATIVE LANTERNS
-// ============================================================
-
-const lanternGlassMaterial = new THREE.MeshStandardMaterial({
-    color: '#fff2d6',
-    transparent: true,
-    opacity: 0.065,
-    roughness: 0.1,
-    metalness: 0,
-    depthWrite: false,
-    side: THREE.DoubleSide
-});
-
-function createLantern(x, y, z, height, width) {
-    const group = new THREE.Group();
-
-    const frame = width * 0.065;
-    const bodyHeight = height * 0.78;
-    const roofHeight = height * 0.17;
-
-    // Metal base and top plate.
-    for (const plateY of [frame / 2, bodyHeight]) {
-        createBox(
-            width, frame, width,
-            decorMetal, 0, plateY, 0, group
-        );
-    }
-
-    // Four vertical corner supports.
-    for (const sx of [-1, 1]) {
-        for (const sz of [-1, 1]) {
-            createBox(
-                frame, bodyHeight, frame,
-                decorMetal,
-                sx * (width - frame) / 2,
-                bodyHeight / 2,
-                sz * (width - frame) / 2,
-                group
-            );
-        }
-    }
-
-    // Thin glass panes rather than solid transparent boxes.
-    for (const side of [-1, 1]) {
-        createMesh(
-            new THREE.PlaneGeometry(
-                width - frame, bodyHeight - frame
-            ),
-            lanternGlassMaterial,
-            0, bodyHeight / 2,
-            side * (width - frame) / 2,
-            group
-        );
-
-        const sideGlass = createMesh(
-            new THREE.PlaneGeometry(
-                width - frame, bodyHeight - frame
-            ),
-            lanternGlassMaterial,
-            side * (width - frame) / 2,
-            bodyHeight / 2, 0, group
-        );
-
-        sideGlass.rotation.y = Math.PI / 2;
-    }
-
-    // Pyramidal roof and circular carrying handle.
-    const roof = createMesh(
-        new THREE.ConeGeometry(
-            width * 0.72, roofHeight, 4
-        ),
-        decorMetal,
-        0, bodyHeight + roofHeight / 2, 0,
-        group
-    );
-
-    roof.rotation.y = Math.PI / 4;
-
-    createMesh(
-        new THREE.TorusGeometry(
-            width * 0.13, frame * 0.35, 8, 20
-        ),
-        decorMetal,
-        0,
-        bodyHeight + roofHeight + width * 0.1,
-        0, group
-    );
-
-    // The candle and its light remain inside the lantern.
-    createCandle(
-        0, frame, 0,
-        height * 0.42,
-        width * 0.20,
-        0.25,
-        group
-    );
-
-    group.position.set(x, y, z);
-    scene.add(group);
-
-    return group;
-}
-
-// Floor lantern beside the firewood rack.
-const floorLantern = createLantern(
-    -2.15,
-    0,
-    backWallZ + 1.35,
-    1.05,
-    0.42
-);
 
 // Small lantern on the left side of the fireplace mantel.
 const mantelLantern = createLantern(
-    -1.40,
-    mantelY,
-    mantelZ,
-    0.78,
-    0.32
+    -1.52, mantelY, mantelZ,
+    1.0, 0.35
 );
 
 
 // ============================================================
-// 17. CHRISTMAS GARLAND AND GOLDEN FAIRY LIGHTS
+// 15. CHRISTMAS WREATH
 // ============================================================
 
 // Instanced pine needles reduce draw calls while creating
 // more natural foliage than a collection of green spheres.
 
-function createChristmasGarland(circular = false) {
-    const group = new THREE.Group();
+// Vertical Christmas wreath on the stone chimney.
+{
+    const chimneyWreath = createChristmasGarland(true);
 
-    const startX = -0.95;
-    const endX = 1.65;
-    const branchCount = 110;
-    const needlesPerBranch = 28;
+    chimneyWreath.rotation.x = Math.PI / 2;
+    chimneyWreath.scale.set(1.05, 0.75, 1.05);
 
-    const needleGeometry = new THREE.ConeGeometry(
-        0.018, 0.18, 4
+    chimneyWreath.position.set(
+        0,
+        mantelY + 1.25,
+        fireplaceBackZ + fireplaceDepth + 0.06
     );
-
-    const needles = foliageMaterials.map(material =>
-        new THREE.InstancedMesh(
-            needleGeometry,
-            material,
-            branchCount * needlesPerBranch
-        )
-    );
-
-    const counters = [0, 0, 0];
-
-    const dummy = new THREE.Object3D();
-    const up = new THREE.Vector3(0, 1, 0);
-
-    function garlandPosition(t) {
-
-        // Circular wreath for the dining table.
-        if (circular) {
-            const angle = t * Math.PI * 2;
-            const radius = 0.72;
-
-            return new THREE.Vector3(
-                Math.cos(angle) * radius,
-                0.09,
-                Math.sin(angle) * radius
-            );
-        }
-
-        // Original fireplace garland.
-        const droop = Math.max(0, (t - 0.85) / 0.15);
-
-        return new THREE.Vector3(
-            THREE.MathUtils.lerp(startX, endX, t),
-            mantelY + 0.08 - droop * 0.32,
-            mantelZ + droop * 0.22
-        );
-    }
-
-    for (let i = 0; i < branchCount; i++) {
-        const t = i / (branchCount - 1);
-        const center = garlandPosition(t);
-
-        const angle = t * Math.PI * 2;
-        const side = i % 2 === 0 ? 1 : -1;
-
-        const direction = circular
-            ? new THREE.Vector3(
-                Math.cos(angle) * side,
-                randomBetween(0.15, 0.55),
-                Math.sin(angle) * side
-            ).normalize()
-            : new THREE.Vector3(
-                randomBetween(-0.7, 0.7),
-                randomBetween(0.1, 0.65),
-                side
-            ).normalize();
-
-        const branchLength = randomBetween(0.20, 0.32);
-
-        for (let j = 0; j < needlesPerBranch; j++) {
-            const ratio = j / needlesPerBranch;
-
-            const position = center.clone().addScaledVector(
-                direction, ratio * branchLength
-            );
-
-            position.x += randomBetween(-0.055, 0.055);
-            position.y += randomBetween(-0.025, 0.12);
-            position.z += randomBetween(-0.065, 0.065);
-
-            const needleDirection = direction.clone().add(
-                new THREE.Vector3(
-                    randomBetween(-0.9, 0.9),
-                    randomBetween(-0.4, 0.8),
-                    randomBetween(-0.8, 0.8)
-                )
-            ).normalize();
-
-            dummy.position.copy(position);
-
-            dummy.quaternion.setFromUnitVectors(
-                up, needleDirection
-            );
-
-            dummy.scale.setScalar(
-                randomBetween(0.75, 1.35)
-            );
-
-            dummy.updateMatrix();
-
-            const index = (i + j) % foliageMaterials.length;
-
-            needles[index].setMatrixAt(
-                counters[index]++, dummy.matrix
-            );
-        }
-    }
-
-    needles.forEach((mesh, i) => {
-        mesh.count = counters[i];
-        mesh.instanceMatrix.needsUpdate = true;
-        mesh.computeBoundingSphere();
-        mesh.castShadow = false;
-        mesh.receiveShadow = true;
-
-        group.add(mesh);
-    });
-
-    // Small golden bulbs distributed along the foliage.
-    for (let i = 0; i < 38; i++) {
-        const t = i / 37;
-        const position = garlandPosition(t);
-
-        createFairyLight(
-            position.x,
-            position.y + 0.15 + Math.sin(i * 1.5) * 0.055,
-            position.z + 0.10 + Math.cos(i) * 0.06,
-            group
-        );
-    }
-
-    if (circular) {
-        // Gentle illumination inside the table wreath.
-        createPointLight(
-            '#ffbd75', 0.15, 1.2,
-            0, 0.25, 0, group
-        );
-    } else {
-        // Original fireplace garland lighting.
-        for (const x of [-0.35, 1.0]) {
-            createPointLight(
-                '#ffbd75', 0.30, 1.2,
-                x, mantelY + 0.18, mantelZ + 0.15,
-                group
-            );
-        }
-    }
-
-    scene.add(group);
-
-    return group;
 }
 
-const christmasGarland = createChristmasGarland();
-
 
 // ============================================================
-// 18. MANTEL CANDLES
+// 16. MANTEL CANDLES
 // ============================================================
-
 createCandle(
     -1.08, mantelY, mantelZ + 0.09,
-    0.26, 0.055, 0.10
+    0.34, 0.055, 0.10
 );
 
 createCandle(
     -0.94, mantelY, mantelZ + 0.14,
-    0.18, 0.045, 0.08
+    0.24, 0.045, 0.08
 );
 
+// Decorative velvet bow on the fireplace wreath.
+loadModel('bow', gltf => {
+    const bow = gltf.scene;
+
+    bow.traverse(child => {
+        if (!child.isMesh) return;
+
+        child.material = new THREE.MeshStandardMaterial({
+            color: '#A68B6A',
+            roughness: 0.95,
+            metalness: 0.5,
+            side: THREE.DoubleSide
+        });
+    });
+
+    scaleToHeight(bow, 1.55);
+
+    placeModel(
+        bow,
+        0,
+        mantelY + 0.65,
+        fireplaceBackZ + fireplaceDepth + 0.39
+    );
+
+    scene.add(bow);
+});
+
 
 // ============================================================
-// 19. CHRISTMAS PRESENTS
+// 17. CHRISTMAS PRESENTS
 // ============================================================
-
-function createPresent(
-    x, z, width, height, depth, color, rotation = 0
-) {
-    const group = new THREE.Group();
-
-    const wrapping = solidMaterial(color, 0.85);
-    const ribbonWidth = Math.min(width, depth) * 0.12;
-
-    // Gift box and intersecting ribbon strips.
-    createBox(
-        width, height, depth,
-        wrapping,
-        0, height / 2, 0, group
-    );
-
-    createBox(
-        ribbonWidth, height + 0.006, depth + 0.006,
-        ribbonMaterial,
-        0, height / 2, 0, group
-    );
-
-    createBox(
-        width + 0.006, height + 0.009, ribbonWidth,
-        ribbonMaterial,
-        0, height / 2, 0, group
-    );
-
-    // Two ribbon loops create a small decorative bow.
-    for (const side of [-1, 1]) {
-        const bow = createMesh(
-            new THREE.TorusGeometry(
-                width * 0.11, 0.012, 8, 20
-            ),
-            ribbonMaterial,
-            side * width * 0.10,
-            height + 0.045,
-            0, group
-        );
-
-        bow.scale.set(1.4, 0.65, 1);
-        bow.rotation.y = side * 0.25;
-    }
-
-    createMesh(
-        new THREE.SphereGeometry(width * 0.035, 8, 8),
-        ribbonMaterial,
-        0, height + 0.025, 0, group
-    );
-
-    group.position.set(x, 0, z);
-    group.rotation.y = rotation;
-
-    scene.add(group);
-
-    return group;
-}
 
 // Neutral wrapping colors match the rustic interior.
 const presentConfigs = [
@@ -2230,170 +1744,41 @@ loadModel('mug', gltf => {
 });
 
 // ============================================================
-// ANIMATED OUTDOOR SNOWFALL
+// 18. ANIMATED OUTDOOR SNOWFALL
 // ============================================================
 
-const snowCount = 3200;
-const snowHeight = 10;
-
-const snowPositions = new Float32Array(snowCount * 3);
-const snowSpeeds = new Float32Array(snowCount);
-
-// Generate a soft, circular snowflake texture.
-function createSnowTexture() {
-    const canvas = document.createElement('canvas');
-
-    canvas.width = 64;
-    canvas.height = 64;
-
-    const ctx = canvas.getContext('2d');
-
-    const gradient = ctx.createRadialGradient(
-        32, 32, 0,
-        32, 32, 32
-    );
-
-    gradient.addColorStop(0, 'rgba(255,255,255,1)');
-    gradient.addColorStop(0.35, 'rgba(255,255,255,0.9)');
-    gradient.addColorStop(0.7, 'rgba(255,255,255,0.3)');
-    gradient.addColorStop(1, 'rgba(255,255,255,0)');
-
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, 64, 64);
-
-    return new THREE.CanvasTexture(canvas);
-}
-
-// Distribute snow outside the right and back windows.
-// Distribute snow around all four sides of the cabin.
-function resetSnowflake(i, initial = false) {
-    const index = i * 3;
-    const side = i % 4;
-    const spread = 8;
-
-    let x, z;
-
-    if (side === 0) {
-        // Right side
-        x = halfWidth + 0.5 + Math.random() * spread;
-        z = (Math.random() - 0.5) * (roomDepth + 16);
-
-    } else if (side === 1) {
-        // Left side
-        x = -halfWidth - 0.5 - Math.random() * spread;
-        z = (Math.random() - 0.5) * (roomDepth + 16);
-
-    } else if (side === 2) {
-        // Behind the cabin
-        x = (Math.random() - 0.5) * (halfWidth * 2 + 16);
-        z = -halfDepth - 0.5 - Math.random() * spread;
-
-    } else {
-        // In front of the cabin
-        x = (Math.random() - 0.5) * (halfWidth * 2 + 16);
-        z = halfDepth + 0.5 + Math.random() * spread;
-    }
-
-    snowPositions[index] = x;
-    snowPositions[index + 1] =
-        initial ? Math.random() * snowHeight : snowHeight;
-    snowPositions[index + 2] = z;
-
-    snowSpeeds[i] = 0.45 + Math.random() * 0.85;
-}
-
-for (let i = 0; i < snowCount; i++) {
-    resetSnowflake(i, true);
-}
-
-const snowGeometry = new THREE.BufferGeometry();
-
-snowGeometry.setAttribute(
-    'position',
-    new THREE.BufferAttribute(snowPositions, 3)
-        .setUsage(THREE.DynamicDrawUsage)
+const { updateSnowfall } = createSnowfall(
+    scene, halfWidth, halfDepth, backWindowStartX, randomBetween
 );
-
-const snowMaterial = new THREE.PointsMaterial({
-    color: '#E2ECFF',
-    size: 0.075,
-    map: createSnowTexture(),
-    transparent: true,
-    opacity: 0.85,
-    depthWrite: false,
-    sizeAttenuation: true,
-    toneMapped: false
-});
-
-const snowfall = new THREE.Points(
-    snowGeometry,
-    snowMaterial
-);
-
-snowfall.frustumCulled = false;
-
-scene.add(snowfall);
-
-// Animate falling snow and gentle winter wind.
-function updateSnowfall(delta, time) {
-    for (let i = 0; i < snowCount; i++) {
-        const index = i * 3;
-
-        snowPositions[index + 1] -= snowSpeeds[i] * delta;
-
-        snowPositions[index] +=
-            Math.sin(time * 0.5 + i) * 0.12 * delta;
-
-        snowPositions[index + 2] +=
-            Math.cos(time * 0.4 + i) * 0.08 * delta;
-
-        const insideRoom =
-            Math.abs(snowPositions[index]) < halfWidth + 0.3 &&
-            Math.abs(snowPositions[index + 2]) < halfDepth + 0.3;
-
-        if (snowPositions[index + 1] < 0 || insideRoom) {
-            resetSnowflake(i);
-        }
-    }
-
-    snowGeometry.attributes.position.needsUpdate = true;
-}
 
 // ============================================================
-// DINING TABLE CHRISTMAS WREATH
+// 19. DINING TABLE CHRISTMAS CENTERPIECE
 // ============================================================
 
 {
     const centerpiece = new THREE.Group();
 
-    // Reuse the natural fireplace greenery and fairy lights.
-    const wreath = createChristmasGarland(true);
-
-    centerpiece.add(wreath);
-
-    // Black decorative lantern.
+    // Tall black lantern in the center.
     const lantern = createLantern(
         -0.17, 0, -0.10,
-        0.65, 0.30
+        0.85, 0.34
     );
 
     centerpiece.add(lantern);
 
-    // Taller ivory candle.
+    // Ivory candles at different heights.
     createCandle(
         0.24, 0, 0.04,
-        0.34, 0.095,
-        0.12, centerpiece
+        0.48, 0.095, 0.10,
+        centerpiece
     );
 
-    // Smaller ivory candle.
     createCandle(
         0.10, 0, 0.32,
-        0.20, 0.075,
-        0.08, centerpiece
+        0.30, 0.075, 0.07,
+        centerpiece
     );
 
-    // Center the entire arrangement on the dining table.
     centerpiece.position.set(
         tableX,
         diningTableHeight + 0.015,
@@ -2409,6 +1794,7 @@ function updateSnowfall(delta, time) {
 // 20. ANIMATION AND WINDOW RESIZE
 // ============================================================
 
+// Update animation using elapsed time and render every frame.
 function animate(timestamp) {
     requestAnimationFrame(animate);
 
@@ -2427,24 +1813,13 @@ function animate(timestamp) {
         + Math.sin(time * 13) * 0.2;
 
     // Animate candle flames and their local illumination.
-    animatedCandles.forEach(candle => {
-        const flicker =
-            Math.sin(time * 8 + candle.phase) * 0.06
-            + Math.sin(time * 13 + candle.phase) * 0.04;
-
-        candle.flame.scale.y = 1.65 + flicker;
-
-        candle.flame.rotation.z =
-            Math.sin(time * 4 + candle.phase) * 0.08;
-
-        candle.core.scale.y = 1.3 + flicker * 0.5;
-
-        candle.light.intensity =
-            candle.intensity * (1 + flicker);
-    });
+    updateCandles(time);
 
     // Animate outdoor snowfall.
     updateSnowfall(delta, time);
+
+    // Hide the left wall and its decorations from outside.
+    leftWallGroup.visible = camera.position.x > leftWallSurfaceX;
 
     controls.update();
     composer.render();
@@ -2452,6 +1827,7 @@ function animate(timestamp) {
 
 requestAnimationFrame(animate);
 
+// Keep the camera aspect ratio and render targets in sync with the window.
 window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
