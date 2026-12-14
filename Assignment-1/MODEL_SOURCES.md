@@ -22,7 +22,7 @@ The following external 3D models are used in the scene. All models are imported 
 | Fluted Wood Pedestal Dining Table | FurniMesh | FurniMesh | To be verified | [View model](https://furnimesh.com/library/tables/dining-table/a-round-dining-table-with-a-thick-8opjv9/) |
 | Straight Upholstered Sofa | To be verified | To be verified | To be verified | Source link pending |
 | Contemporary Textured Jute Area Rug, Tan | Amazon.com (Amazon Berkeley Objects) | CodePawl | CC BY 4.0 | [View model](https://2dto3d.app/free-3d-models/rugs) |
-| Reclaimed Wood Block Coffee Table | FurniMesh | FurniMesh | To be verified | [View model](https://furnimesh.com/library/tables/coffee-table/a-square-coffee-table-with-a-blocklike-wvogec/) |
+| Live Edge Wood Side Table | FurniMesh | FurniMesh | To be verified | [View model](https://furnimesh.com/library/tables/side-table/a-small-side-table-featuring-a-thick-muh02n/) |
 | Cylindrical Up-and-Down Wall Lamp | To be verified | Innerscene | To be verified | [View model](https://www.innerscene.com/v/1d0pMl8in3vxFFb9j4gaKj) |
 
 ### 2.1. Model Organization
@@ -172,14 +172,15 @@ The imported models were scaled, positioned, rotated and customized to fit the e
 - Adjusted material roughness, metalness and ambient occlusion intensity.
 - Positioned the carpet underneath the living area.
 
-### 5.7. Coffee Table
+### 5.7. Coffee Tables
 
-- Imported a wooden block coffee table using GLTFLoader.
-- Adjusted the model width, height and depth.
-- Positioned the table on the carpet in front of the sofa.
-- Modified the material color to achieve a natural walnut appearance.
-- Preserved the original wood texture.
-- Adjusted the material roughness and metalness.
+- Imported a natural live-edge wooden table using GLTFLoader.
+- Cloned the original model to create two coffee tables.
+- Adjusted the width, height and depth of each table independently.
+- Applied different rotations to create a natural arrangement.
+- Positioned the tables at different heights with partial overlap.
+- Preserved the original wood textures.
+- Adjusted material roughness and metalness.
 
 ### 5.8. Wall Lamps
 
@@ -302,3 +303,11 @@ Assets with unspecified or unverified licenses require further verification befo
 
 - Adjusted the floor texture rotation and repetition to create horizontal wooden planks.
 - Maintained independent texture orientations for the floor and ceiling.
+
+- Adjusted the carpet dimensions to prevent overlap with the fireplace.
+- Raised the wall lamps and their associated spotlights.
+- Raised both framed photographs to improve their alignment above the sofa.
+
+https://www.innerscene.com/v/5Wyi44oNqa4lg1BS2psdIZ
+https://furnimesh.com/library/lighting/floor-lamp/a-black-arc-floor-lamp-with-a-ujboev/?utm_source=chatgpt.com
+https://www.innerscene.com/v/6HUcU8UquDed8b27aL3syV
