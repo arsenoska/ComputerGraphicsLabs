@@ -26,7 +26,7 @@ const camera = new THREE.PerspectiveCamera(
     60, window.innerWidth / window.innerHeight, 0.1, 100
 );
 
-camera.position.set(0, 2.7, 11.5);
+camera.position.set(0, 4.8, 14.5);
 
 // The renderer draws the scene from the camera viewpoint.
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -59,7 +59,7 @@ composer.addPass(new OutputPass());
 const controls = new OrbitControls(camera, renderer.domElement);
 
 controls.enableDamping = true;
-controls.target.set(0, 2.6, -1.5);
+controls.target.set(0, 2.8, -1.2);
 controls.update();
 
 
