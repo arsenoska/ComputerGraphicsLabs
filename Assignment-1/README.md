@@ -9,7 +9,7 @@ for the Computer Graphics course.
 
 ## Project Preview
 
-![Interior View](screenshots/04-interior-view.png)
+![Interior View](screenshots/04_interior_view.png)
 
 ## About the Project
 
@@ -25,19 +25,19 @@ and panoramic windows overlooking falling snow.
 
 ### Front Overview
 
-![Front Overview](screenshots/01-overview.png)
+![Front Overview](screenshots/01_overview.png)
 
 ### Architectural Perspective
 
-![Architectural Perspective](screenshots/02-side-perspective.png)
+![Architectural Perspective](screenshots/02_side_perspective.png)
 
 ### Exterior Window View
 
-![Exterior Window View](screenshots/03-exterior-view.png)
+![Exterior Window View](screenshots/03_exterior_view.png)
 
 ### Interior Details
 
-![Interior Details](screenshots/05-interior-details.png)
+![Interior Details](screenshots/05_interior_details.png)
 
 ## Running the Project
 
