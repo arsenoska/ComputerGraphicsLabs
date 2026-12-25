@@ -1,4 +1,4 @@
-# Computer Graphics Labs
+﻿# Computer Graphics Labs
 
 Computer Graphics laboratory exercises and assignments developed using Three.js, JavaScript and WebGL as part of the Computer Graphics course at South East European University.
 
@@ -27,16 +27,16 @@ The repository explores fundamental and advanced computer graphics concepts, inc
 
 | Lab | Topic | Description |
 |-----|-------|-------------|
-| [Lab 1](./Lab-1/) | Introduction to Three.js | Basic scene setup, perspective camera, renderer, geometric objects and animation. |
-| [Lab 2](./Lab-2/) | Vector Mathematics | Interactive visualization of vector addition, dot product, cross product and angles between vectors. |
-| [Lab 3](./Lab-3/) | Hierarchical Transformations | Solar system simulation demonstrating parent-child relationships, rotations and orbital motion. |
-| [Lab 4](./Lab-4/) | Articulated Objects | Interactive robotic arm using hierarchical transformations, object grouping and keyboard controls. |
-| [Lab 5](./Lab-5/) | Custom Geometry and Meshes | Creating custom 3D geometry using vertices, indices, triangular faces and vertex normals. |
-| [Lab 6](./Lab-6/) | Camera Projections | Comparison of perspective and orthographic projections using imported 3D models at different depths. |
-| [Lab 7](./Lab-7/) | Raycasting and Object Interaction | Object selection, hover highlighting, dragging and position resetting using raycasting. |
-| [Lab 8](./Lab-8/) | Depth Buffer and Clipping Planes | Depth visualization, depth precision and interactive adjustment of near and far clipping planes. |
-| [Lab 9](./Lab-9-and-10/lab9.js) | Lighting and Shading | Exploring different light sources, shadows, flat shading, Lambert and Phong materials. |
-| [Lab 10](./Lab-9-and-10/lab10.js) | Color Spaces and Tone Mapping | Side-by-side comparison of sRGB and linear color spaces, tone mapping techniques and exposure settings. |
+| [Lab 1](./Lab-01/) | Introduction to Three.js | Basic scene setup, perspective camera, renderer, geometric objects and animation. |
+| [Lab 2](./Lab-02/) | Vector Mathematics | Interactive visualization of vector addition, dot product, cross product and angles between vectors. |
+| [Lab 3](./Lab-03/) | Hierarchical Transformations | Solar system simulation demonstrating parent-child relationships, rotations and orbital motion. |
+| [Lab 4](./Lab-04/) | Articulated Objects | Interactive robotic arm using hierarchical transformations, object grouping and keyboard controls. |
+| [Lab 5](./Lab-05/) | Custom Geometry and Meshes | Creating custom 3D geometry using vertices, indices, triangular faces and vertex normals. |
+| [Lab 6](./Lab-06/) | Camera Projections | Comparison of perspective and orthographic projections using imported 3D models at different depths. |
+| [Lab 7](./Lab-07/) | Raycasting and Object Interaction | Object selection, hover highlighting, dragging and position resetting using raycasting. |
+| [Lab 8](./Lab-08/) | Depth Buffer and Clipping Planes | Depth visualization, depth precision and interactive adjustment of near and far clipping planes. |
+| [Lab 9](./Lab-09-and-10/lab9.js) | Lighting and Shading | Exploring different light sources, shadows, flat shading, Lambert and Phong materials. |
+| [Lab 10](./Lab-09-and-10/lab10.js) | Color Spaces and Tone Mapping | Side-by-side comparison of sRGB and linear color spaces, tone mapping techniques and exposure settings. |
 | [Lab 11](./Lab-11/) | Texture and UV Mapping | Applying image textures, normal maps and manually defined UV coordinates to 3D objects. |
 | [Lab 12](./Lab-12/) | Physically Based Rendering | Creating realistic wood, metal and glass materials using PBR texture maps and environment lighting. |
 
@@ -46,7 +46,7 @@ The repository explores fundamental and advanced computer graphics concepts, inc
 
 | Assignment | Project | Description |
 |------------|---------|-------------|
-| [Assignment 1](./Assignment-1/) | Let It Glow | Interactive 3D winter chalet featuring imported models, custom geometry, realistic textures, lighting and animated snowfall. |
+| [Assignment 1](./Assignment-01/) | Let It Glow | Interactive 3D winter chalet featuring imported models, custom geometry, realistic textures, lighting and animated snowfall. |
 
 ---
 
@@ -54,16 +54,16 @@ The repository explores fundamental and advanced computer graphics concepts, inc
 
 ```text
 ComputerGraphicsLabs/
-├── Assignment-1/
-├── Lab-1/
-├── Lab-2/
-├── Lab-3/
-├── Lab-4/
-├── Lab-5/
-├── Lab-6/
-├── Lab-7/
-├── Lab-8/
-├── Lab-9-and-10/
+├── Assignment-01/
+├── Lab-01/
+├── Lab-02/
+├── Lab-03/
+├── Lab-04/
+├── Lab-05/
+├── Lab-06/
+├── Lab-07/
+├── Lab-08/
+├── Lab-09-and-10/
 ├── Lab-11/
 │   ├── textures/
 │   ├── bumpmaps/
