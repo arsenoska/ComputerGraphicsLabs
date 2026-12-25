@@ -36,3 +36,6 @@ the results in real time.
 | Right click + drag | Pan camera |
 | Scroll wheel | Zoom in and out |
 
+---
+
+[← Back to Computer Graphics Labs](../README.md)

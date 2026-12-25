@@ -31,3 +31,6 @@ of an animated cube with interactive camera controls.
 | Right click + drag | Pan camera |
 | Scroll wheel | Zoom in and out |
 
+---
+
+[← Back to Computer Graphics Labs](../README.md)
