@@ -39,6 +39,7 @@ The repository explores fundamental and advanced computer graphics concepts, inc
 | [Lab 10](./Lab-09-and-10/lab10.js) | Color Spaces and Tone Mapping | Side-by-side comparison of sRGB and linear color spaces, tone mapping techniques and exposure settings. |
 | [Lab 11](./Lab-11/) | Texture and UV Mapping | Applying image textures, normal maps and manually defined UV coordinates to 3D objects. |
 | [Lab 12](./Lab-12/) | Physically Based Rendering | Creating realistic wood, metal and glass materials using PBR texture maps and environment lighting. |
+| [Lab 13](./Lab-13/) | Animations | Exploring frame-based animation, imported FBX animations and frame-rate-independent motion using delta time. |
 
 ---
 

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lab 13 - Animations</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f5f5f5;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        h1 {
+            font-size: 40px;
+            margin-bottom: 10px;
+        }
+
+        p {
+            font-size: 20px;
+            margin-bottom: 25px;
+        }
+
+        nav {
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            width: min(300px, 90vw);
+        }
+
+        a {
+            padding: 24px;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            color: #222;
+            text-decoration: none;
+            text-align: center;
+            font-size: 18px;
+            transition: background 0.2s;
+        }
+
+        a:hover {
+            background: #e8e8e8;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Lab 13</h1>
+    <p>Computer Graphics</p>
+
+    <nav>
+        <a href="Animations/index.html">Object Animation</a>
+        <a href="FBX/index.html">FBX Animation</a>
+        <a href="TimeBasedClock/index.html">Time-Based Animation</a>
+    </nav>
+</body>
+</html>
